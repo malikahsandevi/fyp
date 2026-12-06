@@ -27,8 +27,9 @@ function sectionIdOf(href: string): string | null {
  * Shared TOP navigation for every MedVision AI page.
  * There is intentionally NO sidebar / side panel anywhere in the app —
  * navigation stays at the top (logo left, nav centre, account right).
- * The account area reflects the real session: user name + Logout when
- * signed in, Login / Register when not.
+ * The account area reflects the real session: profile chip + Logout when
+ * signed in; when signed out, a single orange Login pill (no Register
+ * button — registration is reached from the login page).
  */
 export default function Header() {
   const pathname = usePathname();
@@ -212,20 +213,12 @@ export default function Header() {
               </button>
             </>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="rounded-full px-4 py-2.5 text-sm font-bold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"
-              >
-                Login
-              </Link>
-              <Link
-                href="/register"
-                className="flex items-center gap-2 rounded-full bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)] transition hover:-translate-y-px hover:bg-[#EA580C]"
-              >
-                Register
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className="flex items-center gap-2 rounded-full bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)] transition hover:-translate-y-px hover:bg-[#EA580C]"
+            >
+              Login
+            </Link>
           )}
         </div>
       </div>
@@ -245,18 +238,21 @@ export default function Header() {
           </Link>
         ))}
         {user ? (
-          <button type="button" onClick={logout} className="whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]">
-            Logout
-          </button>
-        ) : (
           <>
-            <Link href="/login" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${pathname === "/login" ? "bg-[#F97316] text-white" : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"}`}>
-              Login
+            <Link href="/profile" className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-[10px] font-black text-white">
+                {user.name.trim().charAt(0).toUpperCase()}
+              </span>
+              {user.name}
             </Link>
-            <Link href="/register" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${pathname === "/register" ? "bg-[#F97316] text-white" : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"}`}>
-              Register
-            </Link>
+            <button type="button" onClick={logout} className="whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]">
+              Logout
+            </button>
           </>
+        ) : (
+          <Link href="/login" className="whitespace-nowrap rounded-full bg-[#F97316] px-4 py-2 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)] transition hover:bg-[#EA580C]">
+            Login
+          </Link>
         )}
       </nav>
     </header>

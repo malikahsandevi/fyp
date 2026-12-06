@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpenText, Cpu } from "lucide-react";
+import { BookOpenText, Cpu, Eye, EyeOff } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { api, type ModelInfo, type ModelVersion } from "@/lib/api";
@@ -16,6 +16,7 @@ export default function ModelsPage() {
   const [registry, setRegistry] = useState("");
   const [kb, setKb] = useState<{ chunks: number; documents: number; embedder: string | null } | null>(null);
   const [token, setToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState("");
 
@@ -89,13 +90,24 @@ export default function ModelsPage() {
           <label htmlFor="admin-token" className="mt-6 block text-xs font-bold text-[#6B7280] dark:text-[#94A3B8]">
             Admin token (only if the backend sets ADMIN_TOKEN)
           </label>
-          <input
-            id="admin-token"
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full max-w-xs rounded-xl border border-[#E5E7EB] bg-white px-3.5 dark:border-[#26334E] dark:bg-[#1A2A47] dark:text-[#F3F4F6] py-2 text-sm outline-none transition focus:border-[#F97316]"
-          />
+          <div className="relative mt-1.5 max-w-xs">
+            <input
+              id="admin-token"
+              type={showToken ? "text" : "password"}
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 pr-11 dark:border-[#26334E] dark:bg-[#1A2A47] dark:text-[#F3F4F6] py-2 text-sm outline-none transition focus:border-[#F97316]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowToken((s) => !s)}
+              aria-label={showToken ? "Hide admin token" : "Show admin token"}
+              aria-pressed={showToken}
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#9CA3AF] transition hover:text-[#EA580C] dark:text-[#71809C] dark:hover:text-[#FB923C]"
+            >
+              {showToken ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
           {msg && (
             <p role="status" className={`mt-4 rounded-xl px-4 py-3 text-sm font-semibold ring-1 ${msg.ok ? "bg-green-50 text-green-700 ring-green-200 dark:bg-green-500/10 dark:text-green-300 dark:ring-green-500/30" : "bg-red-50 text-red-600 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30"}`}>
               {msg.text}

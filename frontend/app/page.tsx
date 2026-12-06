@@ -9,7 +9,6 @@ import {
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import UploadZone from "@/components/UploadZone";
-import XrayVisual from "@/components/XrayVisual";
 
 /* Key Features — V4 Bento Grid: varied card sizes, one consistent rhythm. */
 const features = [
@@ -107,14 +106,19 @@ export default function Home() {
               className="relative mx-auto w-full max-w-[540px]"
             >
               <div className="absolute left-1/2 top-1/2 h-[115%] w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDEBD7]/80 blur-2xl dark:bg-[#F97316]/10" aria-hidden="true" />
-              <div className="relative rotate-[2.5deg] rounded-[24px] bg-[#0F1E33] p-2.5 shadow-[0_36px_70px_-28px_rgba(15,30,51,0.55)] ring-1 ring-white/10" style={{ boxShadow: "0 36px 70px -28px rgba(15,30,51,0.55), 0 24px 60px -20px rgba(249,115,22,0.45)" }}>
-                <XrayVisual className="aspect-[4/3] w-full rounded-[16px]" />
+              <div className="hero-frame-breathe relative rotate-[2.5deg] rounded-[24px] bg-[#0F1E33] p-2.5 shadow-[0_36px_70px_-28px_rgba(15,30,51,0.55)] ring-1 ring-white/10" style={{ boxShadow: "0 36px 70px -28px rgba(15,30,51,0.55), 0 24px 60px -20px rgba(249,115,22,0.45)" }}>
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[#0b0e13]">
+                  {/* Real chest radiograph (Wikimedia Commons sample set) — shown
+                      as-is: no colour overlays, no drawn elements on the image. */}
+                  <img src="/images/hero-xray.jpg" alt="Chest X-ray in the MedVision AI analysis frame" className="h-full w-full object-cover" />
+                  <span className="hero-scanline" aria-hidden="true" />
+                </div>
                 <span className="absolute -left-3 -top-3 h-9 w-9 rounded-tl-[20px] border-l-4 border-t-4 border-[#F97316]" aria-hidden="true" />
                 <span className="absolute -right-3 -top-3 h-9 w-9 rounded-tr-[20px] border-r-4 border-t-4 border-[#F97316]" aria-hidden="true" />
                 <span className="absolute -bottom-3 -left-3 h-9 w-9 rounded-bl-[20px] border-b-4 border-l-4 border-[#F97316]" aria-hidden="true" />
                 <span className="absolute -bottom-3 -right-3 h-9 w-9 rounded-br-[20px] border-b-4 border-r-4 border-[#F97316]" aria-hidden="true" />
               </div>
-              <div className="glass-chip absolute -left-3 top-8 -rotate-2 sm:-left-6">
+              <div className="glass-chip float-slow absolute -left-3 top-8 -rotate-2 sm:-left-6">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F97316] text-white">
                   <Brain size={20} />
                 </span>
@@ -123,7 +127,7 @@ export default function Home() {
                   <span className="block text-xs text-[#6B7280] dark:text-[#94A3B8]">DenseNet-121</span>
                 </span>
               </div>
-              <div className="glass-chip absolute -bottom-5 right-3 rotate-1">
+              <div className="glass-chip float-slower absolute -bottom-5 right-3 rotate-1">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F1E33] text-white">
                   <ScanSearch size={19} />
                 </span>

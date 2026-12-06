@@ -3,15 +3,16 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Info, Loader2, LogIn, Mail, Lock } from "lucide-react";
+import { Info, Loader2, LogIn, Mail } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
+import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/api";
 import { getToken, setSession } from "@/lib/auth";
 
 const inputCls =
-  "w-full rounded-2xl border border-[#E5E7EB] bg-white px-4 dark:border-[#26334E] dark:bg-[#1A2A47] py-3 pl-11 text-[15px] font-medium text-[#111827] dark:text-[#F3F4F6] shadow-sm outline-none transition placeholder:font-normal placeholder:text-[#9CA3AF] dark:placeholder:text-[#71809C] focus:border-[#F97316] focus:ring-4 focus:ring-[#F97316]/15";
+  "w-full rounded-2xl border border-[#E5E7EB] bg-white px-4 dark:border-[#26334E] dark:bg-[#1A2A47] py-3 pl-11 text-[15px] font-medium text-[#111827] dark:text-[#F3F4F6] shadow-sm outline-none transition placeholder:font-normal placeholder:text-[#9CA3AF] dark:placeholder:text-[#71809C] focus:border-[#F97316]";
 
 function LoginForm() {
   const router = useRouter();
@@ -73,10 +74,7 @@ function LoginForm() {
           </div>
           <div>
             <label htmlFor="password" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Password</label>
-            <div className="relative">
-              <Lock size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9CA3AF] dark:text-[#71809C]" />
-              <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" className={inputCls} />
-            </div>
+            <PasswordInput id="password" required autoComplete="current-password" value={password} onChange={setPassword} placeholder="Your password" className={inputCls} />
           </div>
           <button type="submit" disabled={busy} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">
             {busy ? <Loader2 className="animate-spin" size={18} /> : <LogIn size={18} />}
