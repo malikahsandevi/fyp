@@ -1,3 +1,3 @@
-from .generators import DISCLAIMER_LINE, build_generator
+from .generators import DISCLAIMER_LINE, GeneratorUnavailableError, build_generator
 
-__all__ = ["DISCLAIMER_LINE", "build_generator"]
+__all__ = ["DISCLAIMER_LINE", "GeneratorUnavailableError", "build_generator"]

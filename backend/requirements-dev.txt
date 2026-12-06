@@ -1,2 +1,4 @@
 -r requirements.txt
 pytest
+# In-memory MongoDB fake so auth/history tests need no live MongoDB server
+mongomock>=4.1

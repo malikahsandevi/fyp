@@ -1,43 +1,188 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LogOut } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
 import { LogoLockup } from "./Logo";
+import { clearSession, getStoredUser, getToken, type AuthUser } from "@/lib/auth";
 
 const nav = [
   { label: "Home", href: "/" },
   { label: "Features", href: "/#features" },
   { label: "About", href: "/#about" },
   { label: "History", href: "/history" },
-  { label: "Models", href: "/models" },
   { label: "Contact", href: "/#contact" },
 ];
+
+/** Home-page section ids targeted by the "/#…" nav links, in document order. */
+const SECTION_IDS = ["features", "about", "contact"] as const;
+
+function sectionIdOf(href: string): string | null {
+  return href.startsWith("/#") ? href.slice(2) : null;
+}
 
 /**
  * Shared TOP navigation for every MedVision AI page.
  * There is intentionally NO sidebar / side panel anywhere in the app —
- * navigation stays at the top (logo left, nav centre, action right).
+ * navigation stays at the top (logo left, nav centre, account right).
+ * The account area reflects the real session: user name + Logout when
+ * signed in, Login / Register when not.
  */
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const isHome = pathname === "/";
+
+  /**
+   * Scroll-spy state for the home page: the id of the section currently in
+   * view ("features" | "about" | "contact"), or null when the reader is in
+   * the hero / upload zone — in which case "Home" is the active tab.
+   * Only meaningful while isHome; route pages use pathname matching.
+   */
+  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const visibleRef = useRef<Set<string>>(new Set());
+  /** A tab pinned by a click or a hash navigation: while the pin is fresh
+   *  it wins over the scroll-spy (the page is still smooth-scrolling
+   *  towards it); the pin is released as soon as the pinned section
+   *  actually enters the spy band. */
+  const pinRef = useRef<{ id: string | null; until: number } | null>(null);
+
+  const recomputeActive = useCallback(() => {
+    // The contact footer is short (221px) and sits directly under About:
+    // at maximum scroll About still crosses the spy band while the footer
+    // itself can never reach it, so position alone cannot tell "clicked
+    // About" from "clicked Contact" — both land at the same scroll offset.
+    const atBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 4;
+    const pin = pinRef.current;
+    if (pin && Date.now() < pin.until) {
+      if (pin.id === null || visibleRef.current.has(pin.id)) {
+        pinRef.current = null; // arrived — hand control back to the spy
+      } else {
+        setActiveSection(pin.id);
+        return;
+      }
+    }
+    // A Contact pin sticks for as long as the reader stays at the bottom
+    // (its section can never enter the band to release the pin).
+    if (pin && pin.id === "contact" && atBottom) {
+      setActiveSection("contact");
+      return;
+    }
+    const inBand = SECTION_IDS.find((id) => visibleRef.current.has(id));
+    if (inBand) {
+      setActiveSection(inBand);
+      return;
+    }
+    // Nothing in the band: at the bottom (e.g. tall viewports, where the
+    // whole footer is on screen) that means Contact; anywhere else, Home.
+    setActiveSection(atBottom ? "contact" : null);
+  }, []);
+
+  const pinSection = useCallback((id: string | null, durationMs: number) => {
+    pinRef.current = { id, until: Date.now() + durationMs };
+    setActiveSection(id);
+  }, []);
+
+  useEffect(() => {
+    setUser(getToken() ? getStoredUser() : null);
+  }, [pathname]);
+
+  // Hash-driven activation: landing directly on /#features, and browser
+  // back/forward across hash entries, must light up the matching tab.
+  // (Next's client navigation uses pushState, which does not fire
+  // hashchange — clicks are covered by handleNavClick below.)
+  useEffect(() => {
+    if (!isHome) return;
+    const applyHash = () => {
+      const id = window.location.hash.replace("#", "");
+      if ((SECTION_IDS as readonly string[]).includes(id)) pinSection(id, 3000);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    window.addEventListener("popstate", applyHash);
+    return () => {
+      window.removeEventListener("hashchange", applyHash);
+      window.removeEventListener("popstate", applyHash);
+    };
+  }, [isHome, pinSection]);
+
+  // Scroll-spy: a section counts as "in view" while it crosses the band
+  // just under the sticky header (top 96px … 40% of the viewport). Scroll
+  // events feed the same recompute for the bottom-of-page rule.
+  useEffect(() => {
+    if (!isHome) return;
+    visibleRef.current = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = visibleRef.current;
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        recomputeActive();
+      },
+      { rootMargin: "-96px 0px -60% 0px", threshold: 0 }
+    );
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    window.addEventListener("scroll", recomputeActive, { passive: true });
+    recomputeActive();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", recomputeActive);
+    };
+  }, [isHome, recomputeActive]);
+
+  /** Single active-state rule shared by the desktop and mobile navs. */
+  function isActive(item: (typeof nav)[number]): boolean {
+    const sectionId = sectionIdOf(item.href);
+    if (sectionId) return isHome && activeSection === sectionId;
+    if (item.href === "/") return isHome && activeSection === null;
+    return pathname === item.href;
+  }
+
+  /** Section tabs (and Home, on the home page) activate immediately on
+   *  click instead of waiting for the scroll to settle. */
+  function handleNavClick(item: (typeof nav)[number]) {
+    if (!isHome) return;
+    const sectionId = sectionIdOf(item.href);
+    if (sectionId) pinSection(sectionId, 1600);
+    else if (item.href === "/") pinSection(null, 1600);
+  }
+
+  function logout() {
+    clearSession();
+    setUser(null);
+    router.push("/");
+    router.refresh();
+  }
+
   return (
-    <header className="sticky top-0 z-50 border-b border-orange-100 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/85 dark:border-[#26334E] dark:bg-[#0F1E33]/85 shadow-[0_6px_24px_-18px_rgba(17,24,39,0.35)] backdrop-blur-md">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
-        <Link href="/" aria-label="MedVision AI home">
+        <Link href="/" aria-label="MedVision AI home" className="shrink-0">
           <LogoLockup />
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           {nav.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname === item.href;
+            const active = isActive(item);
             return (
               <Link
                 key={item.label}
                 href={item.href}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                onClick={() => handleNavClick(item)}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${
                   active
-                    ? "bg-[#F97316] text-white shadow-[0_8px_20px_-8px_rgba(249,115,22,0.8)]"
-                    : "text-[#0F1E33] hover:text-[#F97316]"
+                    ? "bg-[#F97316] text-white shadow-[0_10px_22px_-10px_rgba(249,115,22,0.9)]"
+                    : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"
                 }`}
               >
                 {item.label}
@@ -45,26 +190,74 @@ export default function Header() {
             );
           })}
         </nav>
-        <Link
-          href="/#try"
-          className="flex items-center gap-2 rounded-full bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)] transition hover:bg-[#EA580C]"
-        >
-          Try Demo <ArrowRight size={16} />
-        </Link>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <ThemeToggle />
+          {user ? (
+            <>
+              <Link
+                href="/profile"
+                className="hidden max-w-[160px] items-center gap-2 truncate rounded-full bg-[#FFF7ED] px-4 py-2.5 text-sm font-bold text-[#111827] dark:text-[#F3F4F6] ring-1 ring-[#FFEDD5] transition hover:bg-[#FFEDD5] dark:bg-[#F97316]/10 dark:ring-[#F97316]/25 dark:hover:bg-[#F97316]/20 sm:flex"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-[11px] font-black text-white">
+                  {user.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate">{user.name}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                className="flex items-center gap-2 rounded-full bg-[#0F1E33] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(15,30,51,0.8)] transition hover:-translate-y-px hover:bg-[#1B3355]"
+              >
+                <LogOut size={15} /> Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="rounded-full px-4 py-2.5 text-sm font-bold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className="flex items-center gap-2 rounded-full bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)] transition hover:-translate-y-px hover:bg-[#EA580C]"
+              >
+                Register
+              </Link>
+            </>
+          )}
+        </div>
       </div>
       {/* Mobile top nav row (still top navigation — no sidebar) */}
-      <nav className="flex items-center gap-1 overflow-x-auto border-t border-orange-50 px-4 py-2 lg:hidden">
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-[#F3F4F6] dark:border-[#26334E] px-4 py-2 lg:hidden" aria-label="Primary mobile">
         {nav.map((item) => (
           <Link
             key={item.label}
             href={item.href}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
-              pathname === item.href ? "bg-[#F97316] text-white" : "text-[#0F1E33] hover:text-[#F97316]"
+            onClick={() => handleNavClick(item)}
+            aria-current={isActive(item) ? "page" : undefined}
+            className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${
+              isActive(item) ? "bg-[#F97316] text-white" : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"
             }`}
           >
             {item.label}
           </Link>
         ))}
+        {user ? (
+          <button type="button" onClick={logout} className="whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#374151] dark:text-[#CBD3E1] transition hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]">
+            Logout
+          </button>
+        ) : (
+          <>
+            <Link href="/login" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${pathname === "/login" ? "bg-[#F97316] text-white" : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"}`}>
+              Login
+            </Link>
+            <Link href="/register" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${pathname === "/register" ? "bg-[#F97316] text-white" : "text-[#374151] dark:text-[#CBD3E1] hover:bg-[#FFF7ED] hover:text-[#EA580C] dark:hover:bg-[#F97316]/10 dark:hover:text-[#FB923C]"}`}>
+              Register
+            </Link>
+          </>
+        )}
       </nav>
     </header>
   );

@@ -1,10 +1,17 @@
 """Knowledge base loading, embedding and cosine-similarity retrieval.
 
 Embedders are swappable via EMBEDDER env:
-  tfidf                  - pure numpy, zero downloads (default, good for prototype)
-  sentence-transformers  - dense embeddings (pip install sentence-transformers)
+  sentence-transformers  - dense embeddings (DEFAULT). The all-MiniLM-L6-v2
+                           weights are bundled in backend/models/ so the
+                           shipped package works fully offline; if they are
+                           missing, the HF hub name is used (one download).
+  tfidf                  - pure numpy, zero downloads, fully offline.
+If the sentence-transformers package or its weights are unavailable, build()
+falls back to TF-IDF with a printed warning instead of crashing the backend —
+GET /api/v1/knowledge always reports the embedder that is actually running.
 Knowledge base = *.md files in KNOWLEDGE_BASE_DIR, updatable without code change.
 """
+import hashlib
 import math
 import re
 from collections import Counter
@@ -49,7 +56,8 @@ class TfidfEmbedder:
 class SentenceTransformerEmbedder:
     def __init__(self, model_name: str):
         from sentence_transformers import SentenceTransformer  # optional dependency
-        self.name = model_name
+        # For a local folder path, report just the folder name in stats.
+        self.name = Path(model_name).name if Path(model_name).is_dir() else model_name
         self._model = SentenceTransformer(model_name)
 
     def fit(self, texts: list[str]) -> None:
@@ -77,6 +85,7 @@ class Retriever:
     def __post_init__(self):
         self._embedder = None
         self._matrix = np.zeros((0, 0), dtype=np.float32)
+        self._query_cache: dict[str, np.ndarray] = {}
 
     # ---- indexing -----------------------------------------------------------
     @staticmethod
@@ -103,24 +112,80 @@ class Retriever:
             chunks.append(buf)
         return [Chunk(f"{path.stem}#{i}", title, meta.get("source", path.name), labels, c) for i, c in enumerate(chunks)]
 
+    # ---- embedding-matrix disk cache --------------------------------------
+    # Encoding the knowledge base is pure CPU work whose result depends only
+    # on the embedder identity + the chunk texts, so the matrix is cached on
+    # disk (float32 round-trips losslessly — retrieval scores are identical)
+    # and backend restarts skip the re-encode. The embedder itself is still
+    # constructed/fitted on every build: it is needed to encode queries. Any
+    # cache problem silently falls back to a fresh encode — the cache can
+    # never break a build.
+    _CACHE_FILE = Path(__file__).resolve().parents[2] / ".embedding_cache.npz"
+
+    def _cache_key(self, embedder, chunks: list[Chunk]) -> str:
+        h = hashlib.sha256()
+        h.update(getattr(embedder, "name", "?").encode())
+        h.update(str(self.embedder_model).encode())
+        for c in chunks:
+            h.update(c.doc_id.encode())
+            h.update(c.title.encode())
+            h.update(c.text.encode())
+        return h.hexdigest()
+
+    def _matrix_for(self, embedder, texts: list[str], chunks: list[Chunk]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, 0), dtype=np.float32)
+        key = self._cache_key(embedder, chunks)
+        try:
+            with np.load(self._CACHE_FILE) as z:
+                if str(z["key"]) == key and z["matrix"].shape[0] == len(texts):
+                    return np.asarray(z["matrix"], dtype=np.float32)
+        except Exception:
+            pass  # missing/corrupt/stale cache: encode fresh below
+        matrix = embedder.encode(texts)
+        try:
+            np.savez(self._CACHE_FILE, matrix=matrix, key=np.array(key))
+        except Exception:
+            pass  # the cache is an optimization only
+        return matrix
+
     def build(self, kb_dir: Path) -> int:
         chunks: list[Chunk] = []
         if Path(kb_dir).is_dir():
             for p in sorted(Path(kb_dir).glob("*.md")):
                 chunks.extend(self._parse(p))
-        embedder = SentenceTransformerEmbedder(self.embedder_model) if self.embedder_kind == "sentence-transformers" else TfidfEmbedder()
         texts = [f"{c.title}. {c.text}" for c in chunks]
-        embedder.fit(texts)
-        matrix = embedder.encode(texts) if texts else np.zeros((0, 0), dtype=np.float32)
-        # swap in atomically
+        embedder = None
+        if self.embedder_kind == "sentence-transformers":
+            try:
+                candidate = SentenceTransformerEmbedder(self.embedder_model)
+                candidate.fit(texts)
+                matrix = self._matrix_for(candidate, texts, chunks)
+                embedder = candidate
+            except Exception as exc:  # package or weights unavailable: degrade, never crash
+                print(f"[rag] WARNING: sentence-transformers embedder unavailable ({exc!r}); "
+                      "falling back to TF-IDF retrieval.", flush=True)
+        if embedder is None:
+            embedder = TfidfEmbedder()
+            embedder.fit(texts)
+            matrix = self._matrix_for(embedder, texts, chunks)
+        # swap in atomically; cached query vectors belong to the old index
         self._embedder, self._matrix, self.chunks = embedder, matrix, chunks
+        self._query_cache = {}
         return len(chunks)
 
     # ---- search -------------------------------------------------------------
     def search(self, query: str, top_k: int, min_score: float, label: str | None = None) -> list[dict]:
         if not self.chunks or self._embedder is None:
             return []
-        q = self._embedder.encode([query])[0]
+        # Query embeddings are cached verbatim: analyze() only ever queries
+        # the 14 class labels, so after the first study every retrieval is a
+        # dict hit — and the cached vector is the exact one encode() produced,
+        # so results are bit-identical to re-encoding every time.
+        q = self._query_cache.get(query)
+        if q is None:
+            q = self._embedder.encode([query])[0]
+            self._query_cache[query] = q
         scores = self._matrix @ q  # unit vectors => cosine similarity
         # Hybrid ranking: documents tagged with the finding's label rank first.
         # The reported/thresholded value stays the pure cosine similarity.

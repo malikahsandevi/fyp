@@ -8,8 +8,8 @@ def test_health_and_model(client):
     assert info["architecture"] == "densenet121" and info["num_classes"] == len(info["class_names"]) > 0
 
 
-def test_analyze_pipeline(client, xray):
-    r = client.post("/api/v1/analyze", files={"file": ("x.png", xray, "image/png")})
+def test_analyze_pipeline(client, xray, auth_headers):
+    r = client.post("/api/v1/analyze", files={"file": ("x.png", xray, "image/png")}, headers=auth_headers)
     assert r.status_code == 200, r.text
     body = r.json()
     assert len(body["predictions"]) == client.get("/api/v1/model").json()["num_classes"]
@@ -27,12 +27,12 @@ def test_gradcam_png(client, xray):
     assert client.post("/api/v1/gradcam?label=Nope", files={"file": ("x.png", xray, "image/png")}).status_code == 400
 
 
-def test_rejects_bad_upload(client):
-    assert client.post("/api/v1/analyze", files={"file": ("x.txt", b"hello", "text/plain")}).status_code == 400
-    assert client.post("/api/v1/analyze", files={"file": ("x.png", b"", "image/png")}).status_code == 400
+def test_rejects_bad_upload(client, auth_headers):
+    assert client.post("/api/v1/analyze", files={"file": ("x.txt", b"hello", "text/plain")}, headers=auth_headers).status_code == 400
+    assert client.post("/api/v1/analyze", files={"file": ("x.png", b"", "image/png")}, headers=auth_headers).status_code == 400
 
 
-def test_hot_swap_new_version_without_code_change(client, registry, xray):
+def test_hot_swap_new_version_without_code_change(client, registry, xray, auth_headers):
     shutil.copytree(registry / "v1", registry / "v2")
     cfg = json.loads((registry / "v2" / "config.json").read_text())
     cfg["description"] = "copy for swap test"
@@ -40,7 +40,7 @@ def test_hot_swap_new_version_without_code_change(client, registry, xray):
     assert {v["version"] for v in client.get("/api/v1/models").json()["versions"]} == {"v1", "v2"}
     assert client.post("/api/v1/models/activate", json={"version": "v2"}).json()["model_version"] == "v2"
     assert json.loads((registry / "active.json").read_text())["active_model"] == "v2"
-    r = client.post("/api/v1/analyze", files={"file": ("x.png", xray, "image/png")})
+    r = client.post("/api/v1/analyze", files={"file": ("x.png", xray, "image/png")}, headers=auth_headers)
     assert r.json()["model_version"] == "v2"
 
 

@@ -1,15 +1,18 @@
 """Evaluation-time preprocessing, driven by the model's config.json.
 
-Pipeline (proposal step 2): load image -> noise reduction -> contrast
-adjustment (CLAHE) -> resize to the model's input size -> normalize with the
-model config mean/std. The model input contract is unchanged: an RGB tensor
-of config["input_size"] normalized with config mean/std.
+Default pipeline (training-aligned): load image -> resize to the model's
+input size -> ToTensor -> normalize with the model config mean/std. This
+matches the checkpoint's documented training setup
+(metadata.original_training_config: a pre-resized "processed_224" image
+cache at 224x224, training-time augmentation only) and the inference code
+originally delivered with the model.
 
-Enhancement uses only Pillow + NumPy (no OpenCV dependency): a 3x3 median
-filter for denoising and a NumPy CLAHE on the luminance (Y) channel so colour
-balance is preserved. It is deterministic, and any enhancement failure falls
-back to the un-enhanced image — enhancement must never crash inference.
-Toggle with env PREPROCESS_ENHANCE=false (default: on).
+Optional enhancement (proposal step 2: 3x3 median denoise + CLAHE contrast
+adjustment on the luminance channel, Pillow + NumPy only) runs BEFORE the
+resize when PREPROCESS_ENHANCE=true. It is OFF by default (since 2026-12-06)
+because the trained model never saw enhanced images; it remains available
+for demonstration and comparison. Any enhancement failure falls back to the
+un-enhanced image — enhancement must never crash inference.
 """
 import numpy as np
 from PIL import Image, ImageFilter

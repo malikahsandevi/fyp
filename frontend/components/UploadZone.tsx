@@ -1,16 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CloudUpload, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { CloudUpload, Loader2, Lock } from "lucide-react";
 import { api } from "@/lib/api";
-import { addToHistory, readFileAsDataUrl, setLastFile, type HistoryEntry } from "@/lib/history";
+import { getToken, loginRedirect } from "@/lib/auth";
+import { setLastFile, stashLastResult } from "@/lib/utils";
 
 /**
  * Drag & drop / click-to-browse upload zone.
  * The chosen image is sent to the REAL FastAPI backend
- * (POST /api/v1/analyze). The verbatim response is stored in the
- * browser history and the user is taken to its result view.
+ * (POST /api/v1/analyze, login required). The backend saves the analysis
+ * to the user's server-side history (MongoDB) and returns its id; the
+ * user is taken to that record's result view.
  * The backend only accepts PNG / JPEG, up to 10 MB.
  */
 export default function UploadZone({ compact = false }: { compact?: boolean }) {
@@ -21,6 +24,11 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    setLoggedIn(getToken() !== null);
+  }, []);
 
   async function handleFile(file: File) {
     setError(null);
@@ -32,21 +40,18 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
       setError("Image must be 10 MB or smaller.");
       return;
     }
+    if (!getToken()) {
+      router.push(loginRedirect("Please log in to run an analysis — results are saved to your account history."));
+      return;
+    }
     setFileName(file.name);
     setPreview(URL.createObjectURL(file));
     setBusy(true);
     try {
-      const [result, imageDataUrl] = await Promise.all([api.analyze(file), readFileAsDataUrl(file)]);
-      const entry: HistoryEntry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-        fileName: file.name,
-        createdAt: new Date().toISOString(),
-        result,
-        imageDataUrl,
-      };
-      addToHistory(entry);
+      const result = await api.analyze(file);
       setLastFile(file);
-      router.push(`/result?id=${encodeURIComponent(entry.id)}`);
+      stashLastResult({ fileName: file.name, createdAt: new Date().toISOString(), result });
+      router.push(result.analysis_id ? `/result?id=${encodeURIComponent(result.analysis_id)}` : "/result");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed. Please try again.");
       setBusy(false);
@@ -72,21 +77,31 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
           const f = e.dataTransfer.files?.[0];
           if (f && !busy) void handleFile(f);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 text-center transition ${
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed bg-white dark:bg-[#14213D] px-6 text-center shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition ${
           compact ? "py-8" : "py-12"
-        } ${dragOver ? "border-[#F97316] bg-[#FFF3E8]" : "border-[#F97316]/50 bg-[#FFF8F1] hover:border-[#F97316]"}`}
+        } ${
+          dragOver
+            ? "scale-[1.01] border-[#F97316] bg-[#FFF7ED] shadow-[0_18px_40px_-18px_rgba(249,115,22,0.5)] dark:bg-[#F97316]/10"
+            : "border-[#FDBA74] hover:border-[#F97316] hover:bg-[#FFFDF9] dark:hover:bg-[#182747] hover:shadow-[0_16px_36px_-20px_rgba(249,115,22,0.45)]"
+        }`}
       >
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="Selected X-ray preview" className="mb-4 max-h-44 rounded-xl object-contain shadow" />
+          <img src={preview} alt="Selected X-ray preview" className="mb-4 max-h-44 rounded-2xl object-contain shadow" />
         ) : (
-          <CloudUpload size={52} className="text-[#F97316]" strokeWidth={1.6} />
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#FFF7ED] ring-1 ring-[#FFEDD5] dark:bg-[#F97316]/10 dark:ring-[#F97316]/25">
+            <CloudUpload size={34} className="text-[#F97316]" strokeWidth={1.7} />
+          </span>
         )}
-        <p className="mt-2 text-base font-bold text-[#0F1E33]">
+        <p className="mt-3 text-base font-bold text-[#111827] dark:text-[#F3F4F6]">
           {busy ? "Analyzing your X-ray…" : (fileName ?? "Drag & Drop your X-Ray here")}
         </p>
-        <p className="mt-1 text-sm text-[#0F1E33]/60">or click to browse — PNG or JPEG, up to 10 MB</p>
-        {busy && <Loader2 className="mt-3 animate-spin text-[#F97316]" size={22} />}
+        <p className="mt-1 text-sm text-[#6B7280] dark:text-[#94A3B8]">or click to browse — PNG or JPEG, up to 10 MB</p>
+        {busy && (
+          <span className="mt-4 flex items-center gap-2 text-sm font-semibold text-[#EA580C]">
+            <Loader2 className="animate-spin" size={20} /> Running DenseNet-121 inference…
+          </span>
+        )}
       </div>
       <input
         ref={inputRef}
@@ -99,7 +114,25 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
           e.target.value = "";
         }}
       />
-      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+      {!loggedIn && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[13px] font-medium text-[#6B7280] dark:text-[#94A3B8]">
+          <Lock size={13} className="text-[#F97316]" />
+          Analysis needs an account —{" "}
+          <Link href="/login" className="font-bold text-[#EA580C] hover:underline">
+            Log in
+          </Link>{" "}
+          or{" "}
+          <Link href="/register" className="font-bold text-[#EA580C] hover:underline">
+            create one free
+          </Link>
+          . Results are saved to your history.
+        </p>
+      )}
     </div>
   );
 }
