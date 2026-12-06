@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  ArrowRight, Brain, CheckCircle2, CloudUpload, FileText, HeartPulse, Layers, Play,
+  Brain, CheckCircle2, CloudUpload, FileText, HeartPulse, Layers, Play,
   ScanSearch, ShieldCheck, Stethoscope, UploadCloud, Zap,
 } from "lucide-react";
 import Header from "@/components/Header";
@@ -254,9 +254,6 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <Link href="/#try" className="btn-primary mt-8">
-              Know More <ArrowRight size={16} />
-            </Link>
           </div>
         </section>
       </main>

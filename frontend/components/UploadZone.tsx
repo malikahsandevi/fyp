@@ -41,7 +41,7 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
       return;
     }
     if (!getToken()) {
-      router.push(loginRedirect("Please log in to run an analysis — results are saved to your account history."));
+      router.push(loginRedirect());
       return;
     }
     setFileName(file.name);

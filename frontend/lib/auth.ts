@@ -54,6 +54,6 @@ export function isLoggedIn(): boolean {
 }
 
 /** Where protected pages send signed-out visitors. */
-export function loginRedirect(notice?: string): string {
-  return notice ? `/login?notice=${encodeURIComponent(notice)}` : "/login";
+export function loginRedirect(): string {
+  return "/login";
 }

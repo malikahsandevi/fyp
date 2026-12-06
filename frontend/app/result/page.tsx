@@ -162,7 +162,7 @@ function ResultContent() {
   useEffect(() => {
     (async () => {
       if (!getToken()) {
-        router.replace(loginRedirect("Please log in to view analysis results."));
+        router.replace(loginRedirect());
         return;
       }
       let found: ResultView | null = null;

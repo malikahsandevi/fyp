@@ -27,7 +27,7 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace(loginRedirect("Please log in to view your analysis history."));
+      router.replace(loginRedirect());
       return;
     }
     (async () => {

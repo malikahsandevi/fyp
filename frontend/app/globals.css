@@ -219,9 +219,31 @@ select:focus {
   }
 }
 
+/* 404 page ECG: the trace draws in (two beats), then the flatline holds. */
+.ecg-flatline {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: ecg-draw 4.5s linear infinite;
+}
+@keyframes ecg-draw {
+  0% {
+    stroke-dashoffset: 1400;
+  }
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-scanline {
     display: none;
+  }
+  .ecg-flatline {
+    animation: none;
+    stroke-dashoffset: 0;
   }
   .float-slow,
   .float-slower,

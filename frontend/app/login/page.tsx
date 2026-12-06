@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Info, Loader2, LogIn, Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, LogIn, Mail } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
@@ -16,8 +16,6 @@ const inputCls =
 
 function LoginForm() {
   const router = useRouter();
-  const params = useSearchParams();
-  const notice = params.get("notice");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,11 +51,6 @@ function LoginForm() {
           </p>
         </div>
 
-        {notice && (
-          <p className="mt-6 flex items-start gap-2.5 rounded-2xl border border-[#FFEDD5] bg-[#FFF7ED] p-4 text-sm font-semibold leading-relaxed text-[#C2410C] dark:border-[#F97316]/30 dark:bg-[#F97316]/10 dark:text-[#FB923C]">
-            <Info size={18} className="mt-0.5 shrink-0" /> {notice}
-          </p>
-        )}
         {error && (
           <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 p-4 text-sm font-semibold leading-relaxed text-red-700 dark:text-red-300">
             {error}
