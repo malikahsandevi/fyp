@@ -214,7 +214,7 @@ export default function HistoryPage() {
                       : `No ${filter.toLowerCase()} results yet.`}
                   </p>
                   {records.length === 0 && (
-                    <Link href="/analyze" className="btn-primary mt-6">
+                    <Link href="/#analyze" className="btn-primary mt-6">
                       <CloudUpload size={16} /> Upload X-Ray
                     </Link>
                   )}

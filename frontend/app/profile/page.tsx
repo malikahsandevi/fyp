@@ -14,19 +14,19 @@ import { formatDisplayDate, formatMemberSince, initialsOf } from "@/lib/utils";
 /**
  * Profile page — the signed-in user's own account, every value from the
  * backend: identity from GET /api/v1/auth/me, activity from
- * GET /api/v1/history/stats (MongoDB). Each fact is shown ONCE: the
- * identity card carries the name + member-since, the details panel the
- * email + status. The page is also the account self-service point:
- * Edit Details (PATCH /api/v1/auth/me — display name; email is the
- * sign-in identifier and stays read-only) and Change Password
- * (POST /api/v1/auth/change-password, current password verified
- * server-side).
+ * GET /api/v1/history/stats (MongoDB). Each fact is shown ONCE, all in
+ * the left identity panel: name + member-since + email + status +
+ * user ID. The page is also the account self-service point, in ONE
+ * combined block: Edit Details (PATCH /api/v1/auth/me — display name;
+ * email is the sign-in identifier and stays read-only) and Change
+ * Password (POST /api/v1/auth/change-password, current password
+ * verified server-side).
  *
  * Signed-out visitors are NOT redirected away: they see a sign-in prompt
  * with Login / Sign Up actions right here.
  */
 const ACTIONS = [
-  { label: "Upload X-Ray", description: "Run a new chest X-ray analysis", href: "/analyze", icon: CloudUpload },
+  { label: "Upload X-Ray", description: "Run a new chest X-ray analysis", href: "/#analyze", icon: CloudUpload },
   { label: "View History", description: "See the analyses saved to your account", href: "/history", icon: History },
 ];
 
@@ -198,7 +198,8 @@ export default function ProfilePage() {
 
         {state.kind === "ready" && user && (
           <Reveal className="mt-9 grid items-start gap-6 lg:grid-cols-3">
-            {/* Identity card — name + member-since live here, nowhere else */}
+            {/* Identity panel — every account fact lives here, nowhere else:
+                name + member-since up top, email / status / user ID below */}
             <section className="card relative flex flex-col items-center overflow-hidden px-7 pb-7 text-center">
               <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5" aria-hidden="true" />
               <span className="relative mt-10 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-3xl font-black text-white shadow-[0_16px_34px_-12px_rgba(249,115,22,0.95)] ring-4 ring-white dark:ring-[#14213D]">
@@ -216,6 +217,22 @@ export default function ProfilePage() {
                   </p>
                 </div>
               </div>
+              <dl className="mt-6 w-full space-y-3 border-t border-[#F3F4F6] pt-6 text-left text-sm dark:border-[#26334E]">
+                <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Email</dt>
+                  <dd className="mt-1 break-all font-bold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.email}</dd>
+                  <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your sign-in email — it can&apos;t be changed here.</dd>
+                </div>
+                <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Account Status</dt>
+                  <dd className="mt-1 font-bold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">Signed in</dd>
+                  <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your analyses are saved to this account only.</dd>
+                </div>
+                <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">User ID</dt>
+                  <dd className="mt-1 break-all font-mono text-[13px] font-semibold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.id}</dd>
+                </div>
+              </dl>
             </section>
 
             <div className="space-y-6 lg:col-span-2">
@@ -243,32 +260,16 @@ export default function ProfilePage() {
                 </div>
               </section>
 
-              {/* Account details + edit — email and status live here, nowhere else */}
+              {/* ONE combined self-service block: Edit Details + Change Password */}
               <section className="card p-7 sm:p-8">
                 <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316] ring-1 ring-[#FFEDD5] dark:bg-[#F97316]/10 dark:ring-[#F97316]/25">
                     <Settings2 size={19} />
                   </span>
-                  Account Details
+                  Edit Details &amp; Password
                 </h2>
-                <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-                  <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Email</dt>
-                    <dd className="mt-1 break-all font-bold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.email}</dd>
-                    <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your sign-in email — it can&apos;t be changed here.</dd>
-                  </div>
-                  <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Account Status</dt>
-                    <dd className="mt-1 font-bold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">Signed in</dd>
-                    <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your analyses are saved to this account only.</dd>
-                  </div>
-                  <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E] sm:col-span-2">
-                    <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">User ID</dt>
-                    <dd className="mt-1 break-all font-mono text-[13px] font-semibold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.id}</dd>
-                  </div>
-                </dl>
 
-                <form onSubmit={saveDetails} className="mt-7 border-t border-[#F3F4F6] pt-6 dark:border-[#26334E]">
+                <form onSubmit={saveDetails} className="mt-6">
                   <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#374151] dark:text-[#CBD3E1]">Edit Details</h3>
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="flex-1">
@@ -299,17 +300,9 @@ export default function ProfilePage() {
                   </div>
                   <FeedbackLine feedback={detailsFeedback} />
                 </form>
-              </section>
 
-              {/* Change password */}
-              <section className="card p-7 sm:p-8">
-                <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316] ring-1 ring-[#FFEDD5] dark:bg-[#F97316]/10 dark:ring-[#F97316]/25">
-                    <KeyRound size={19} />
-                  </span>
-                  Change Password
-                </h2>
-                <form onSubmit={savePassword} className="mt-6 space-y-4">
+                <form onSubmit={savePassword} className="mt-7 space-y-4 border-t border-[#F3F4F6] pt-6 dark:border-[#26334E]">
+                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#374151] dark:text-[#CBD3E1]">Change Password</h3>
                   <div>
                     <label htmlFor="pw-current" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Current password</label>
                     <PasswordInput id="pw-current" required autoComplete="current-password" value={currentPw} onChange={setCurrentPw} placeholder="Your current password" className={inputCls} />

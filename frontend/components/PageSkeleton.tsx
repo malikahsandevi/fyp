@@ -116,16 +116,6 @@ const VARIANTS: Record<string, React.ReactNode> = {
       </Card>
     </main>
   ),
-  analyze: (
-    <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-      <Bar className="h-9 w-72" />
-      <Bar className="mt-3 h-4 w-96 max-w-full" />
-      <Card className="mt-9">
-        <Bar className="h-6 w-1/4" />
-        <Bar className="mt-6 h-56 w-full rounded-[20px]" />
-      </Card>
-    </main>
-  ),
   models: (
     <main className="mx-auto max-w-7xl space-y-6 px-5 py-10 lg:px-8">
       <Bar className="h-9 w-72" />

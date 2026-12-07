@@ -11,14 +11,14 @@ import { clearSession, getStoredUser, getToken, SESSION_EVENT, type AuthUser } f
 const nav = [
   { label: "Home", href: "/" },
   { label: "Features", href: "/#features" },
-  { label: "Analyze", href: "/analyze" },
+  { label: "Analyze", href: "/#analyze" },
   { label: "About", href: "/#about" },
   { label: "History", href: "/history" },
   { label: "Contact", href: "/#contact" },
 ];
 
 /** Home-page section ids targeted by the "/#…" nav links, in document order. */
-const SECTION_IDS = ["features", "about", "contact"] as const;
+const SECTION_IDS = ["features", "analyze", "about", "contact"] as const;
 
 function sectionIdOf(href: string): string | null {
   return href.startsWith("/#") ? href.slice(2) : null;
@@ -40,7 +40,7 @@ export default function Header() {
 
   /**
    * Scroll-spy state for the home page: the id of the section currently in
-   * view ("features" | "about" | "contact"), or null when the reader is in
+   * view ("features" | "analyze" | "about" | "contact"), or null when the reader is in
    * the hero / upload zone — in which case "Home" is the active tab.
    * Only meaningful while isHome; route pages use pathname matching.
    */

@@ -259,7 +259,7 @@ function ResultContent() {
               ? `This analysis could not be loaded (${loadError}). It may have been deleted, or the history database is unavailable.`
               : "No analysis yet — upload a chest X-ray to get started. Your result from the MedVision AI model will appear here."}
           </p>
-          <Link href="/analyze" className="btn-primary mt-8">
+          <Link href="/#analyze" className="btn-primary mt-8">
             <CloudUpload size={17} /> Upload X-Ray
           </Link>
         </div>
@@ -627,7 +627,7 @@ function ResultContent() {
           {downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
           {downloading ? "Preparing PDF…" : "Download Report"}
         </button>
-        <Link href="/analyze" className="btn-outline btn-lg">
+        <Link href="/#analyze" className="btn-outline btn-lg">
           <RotateCcw size={19} /> Analyze Another Image
         </Link>
       </div>

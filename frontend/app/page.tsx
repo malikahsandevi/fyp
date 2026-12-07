@@ -86,7 +86,7 @@ export default function Home() {
                 Grad-CAM heatmaps, and a report grounded in retrieved medical evidence.
               </p>
               <div className="mt-9 flex flex-wrap gap-4">
-                <a href="#try" className="btn-primary btn-lg">
+                <a href="#analyze" className="btn-primary btn-lg">
                   <CloudUpload size={19} /> Upload X-Ray
                 </a>
                 <a href="#about" className="btn-outline btn-lg">
@@ -209,7 +209,7 @@ export default function Home() {
         </section>
 
         {/* TRY IT NOW */}
-        <section id="try" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8">
+        <section id="analyze" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8">
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}

@@ -65,7 +65,7 @@ export default function NotFound() {
             <Link href="/" className="btn-primary btn-lg">
               <Home size={18} /> Revive me — back to Home
             </Link>
-            <Link href="/#try" className="btn-outline btn-lg">
+            <Link href="/#analyze" className="btn-outline btn-lg">
               <ScanLine size={18} /> Run an analysis instead
             </Link>
           </div>
