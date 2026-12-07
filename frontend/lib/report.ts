@@ -224,12 +224,6 @@ function planPages(blocks: Block[], docHeight: number, headerPx: number): { star
 export async function downloadReport(entry: ReportSource): Promise<void> {
   const analysisId = entry.analysisId ?? entry.result.analysis_id ?? null;
 
-  // While a capture runs, the theme toggle must not animate (or flip)
-  // the theme — this function lifts the `dark` class itself below, and
-  // a view transition on top of the capture could corrupt the raster.
-  // ThemeToggle checks this attribute and switches instantly instead.
-  document.documentElement.setAttribute("data-report-capture", "");
-
   let user = getStoredUser();
   if (!user) {
     try {
@@ -260,16 +254,28 @@ export async function downloadReport(entry: ReportSource): Promise<void> {
     const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
 
     // The PDF is a printed document and must ALWAYS render in the light
-    // template — even when the user has the site's dark theme on. The
-    // capture rasterizes with the live document's styles, so the `dark`
-    // class is lifted from <html> for the duration of the capture and
-    // restored afterwards (see the finally below).
-    const rootEl = document.documentElement;
-    const wasDark = rootEl.classList.contains("dark");
-    if (wasDark) rootEl.classList.remove("dark");
-
+    // template — even when the user has the site's dark theme on. That
+    // needs NO theme surgery on the live page: ReportDocument is styled
+    // entirely inline (hex colours; its root sets its own background,
+    // text colour and font), so its computed styles — and therefore the
+    // raster — are identical with or without the `dark` class on <html>.
+    // (An earlier version lifted that class for the capture and restored
+    // it afterwards, flipping the whole visible page in dark mode for
+    // nothing; in light mode the capture still shared the live document,
+    // see below.)
+    //
+    // The capture host is fully clipped (clip-path inset 100%) on top of
+    // being off-screen: it is fully laid out (geometry + computed styles
+    // work as usual) but the compositor can never paint any part of it,
+    // so the multi-second capture of a second full document cannot flash
+    // or repaint the visible page while it runs. clip-path is used
+    // rather than visibility/opacity because it is not inherited —
+    // html-to-image copies every element's computed style into its
+    // clone, so an inherited `visibility:hidden` would hide the clone
+    // too; the toCanvas call below still clears the clip on the clone
+    // explicitly.
     const host = document.createElement("div");
-    host.style.cssText = `position:fixed;left:-10000px;top:0;width:${PAGE_W}px;pointer-events:none;`;
+    host.style.cssText = `position:fixed;left:-10000px;top:0;width:${PAGE_W}px;pointer-events:none;clip-path:inset(100%);`;
     document.body.appendChild(host);
     const root = createRoot(host);
     root.render(createElement(ReportDocument, { data }));
@@ -309,7 +315,13 @@ export async function downloadReport(entry: ReportSource): Promise<void> {
       const headerPx = headerBottom + HEADER_GAP;
       const ranges = planPages(blocks, docRect.height, headerPx);
 
-      const canvas = await toCanvas(docEl, { pixelRatio: 2, backgroundColor: BG });
+      const canvas = await toCanvas(docEl, {
+        pixelRatio: 2,
+        backgroundColor: BG,
+        // The live host is fully clipped (never painted); make sure the
+        // clone html-to-image renders from carries no clip.
+        style: { clipPath: "none" },
+      });
       const scale = canvas.width / PAGE_W;
 
       const headerCanvas = document.createElement("canvas");
@@ -364,10 +376,8 @@ export async function downloadReport(entry: ReportSource): Promise<void> {
     } finally {
       root.unmount();
       host.remove();
-      if (wasDark) rootEl.classList.add("dark");
     }
   } finally {
-    document.documentElement.removeAttribute("data-report-capture");
     revoke.forEach((u) => URL.revokeObjectURL(u));
   }
 }

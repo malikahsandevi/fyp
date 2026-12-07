@@ -610,6 +610,10 @@ function ResultContent() {
             }
           }}
           className="btn-primary btn-lg"
+          // Fixed width: the busy label is narrower than the idle one, and
+          // without this the centred actions row visibly shifts twice per
+          // download (once per label swap).
+          style={{ minWidth: 238 }}
         >
           {downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
           {downloading ? "Preparing PDF…" : "Download Report"}
