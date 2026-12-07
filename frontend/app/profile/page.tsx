@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, CloudUpload, HeartPulse, History, KeyRound, Loader2, LogIn, Save, ScanLine, Settings2, User, UserPlus } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, CloudUpload, HeartPulse, History, KeyRound, Loader2, LogIn, Mail, Save, ScanLine, Settings2, User, UserPlus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PasswordInput from "@/components/PasswordInput";
@@ -15,12 +15,14 @@ import { formatDisplayDate, formatMemberSince, initialsOf } from "@/lib/utils";
  * Profile page — the signed-in user's own account, every value from the
  * backend: identity from GET /api/v1/auth/me, activity from
  * GET /api/v1/history/stats (MongoDB). Each fact is shown ONCE, all in
- * the left identity panel: name + member-since + email + status +
- * user ID. The page is also the account self-service point, in ONE
- * combined block: Edit Details (PATCH /api/v1/auth/me — display name;
- * email is the sign-in identifier and stays read-only) and Change
- * Password (POST /api/v1/auth/change-password, current password
- * verified server-side).
+ * the left identity panel: name + member-since up top, then email +
+ * status + user ID, and the motto box last. The page is also the
+ * account self-service point, in ONE combined block: Edit Details —
+ * name AND sign-in email (PATCH /api/v1/auth/me; saving always requires
+ * the current password, verified server-side) — which expands in place
+ * into Change Password (POST /api/v1/auth/change-password). The block's
+ * two buttons merge into one joined pair when password mode opens;
+ * the button elements never remount, only their gap and labels change.
  *
  * Signed-out visitors are NOT redirected away: they see a sign-in prompt
  * with Login / Sign Up actions right here.
@@ -61,17 +63,18 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
 export default function ProfilePage() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
-  // Edit-details form
+  // Combined Edit Details & Password block. One form, two modes:
+  // "edit" saves name + email (current password required); "password"
+  // additionally shows the new/confirm fields. The mode switch only
+  // changes state — the two action buttons stay mounted throughout.
   const [editName, setEditName] = useState("");
-  const [savingDetails, setSavingDetails] = useState(false);
-  const [detailsFeedback, setDetailsFeedback] = useState<Feedback>(null);
-
-  // Change-password form
+  const [editEmail, setEditEmail] = useState("");
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
-  const [savingPw, setSavingPw] = useState(false);
-  const [pwFeedback, setPwFeedback] = useState<Feedback>(null);
+  const [pwMode, setPwMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -83,6 +86,7 @@ export default function ProfilePage() {
         const [me, stats] = await Promise.all([api.me(), api.historyStats()]);
         setState({ kind: "ready", user: me, totalScans: stats.total_scans, lastActivity: stats.last_activity });
         setEditName(me.name);
+        setEditEmail(me.email);
       } catch (e) {
         // api.request clears a stale/expired session on 401 — in that case
         // simply show the signed-out state instead of an error.
@@ -97,56 +101,92 @@ export default function ProfilePage() {
 
   const user = state.kind === "ready" ? state.user : null;
 
-  async function saveDetails(e: FormEvent) {
-    e.preventDefault();
+  async function saveDetails() {
     if (!user) return;
     const name = editName.trim();
     if (!name) {
-      setDetailsFeedback({ ok: false, message: "Name cannot be empty." });
+      setFeedback({ ok: false, message: "Name cannot be empty." });
       return;
     }
-    setSavingDetails(true);
-    setDetailsFeedback(null);
+    const email = editEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFeedback({ ok: false, message: "Please enter a valid email address." });
+      return;
+    }
+    if (!currentPw) {
+      setFeedback({ ok: false, message: "Enter your current password to save your details." });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
     try {
-      const updated = await api.updateProfile(name);
+      const updated = await api.updateProfile(name, email, currentPw);
+      const emailChanged = updated.email !== user.email;
       setState((s) => (s.kind === "ready" ? { ...s, user: updated } : s));
       setEditName(updated.name);
+      setEditEmail(updated.email);
+      setCurrentPw("");
       updateStoredUser(updated); // header chip picks the new name up at once
-      setDetailsFeedback({ ok: true, message: "Your details have been saved." });
+      setFeedback({
+        ok: true,
+        message: emailChanged
+          ? "Your details have been saved. Use your new email the next time you sign in."
+          : "Your details have been saved.",
+      });
     } catch (err) {
-      setDetailsFeedback({ ok: false, message: err instanceof Error ? err.message : "Could not save your details." });
+      setFeedback({ ok: false, message: err instanceof Error ? err.message : "Could not save your details." });
     } finally {
-      setSavingDetails(false);
+      setSaving(false);
     }
   }
 
-  async function savePassword(e: FormEvent) {
-    e.preventDefault();
+  async function savePassword() {
     if (newPw.length < 8) {
-      setPwFeedback({ ok: false, message: "New password must be at least 8 characters." });
+      setFeedback({ ok: false, message: "New password must be at least 8 characters." });
       return;
     }
     if (newPw !== confirmPw) {
-      setPwFeedback({ ok: false, message: "New password and confirmation do not match." });
+      setFeedback({ ok: false, message: "New password and confirmation do not match." });
       return;
     }
     if (newPw === currentPw) {
-      setPwFeedback({ ok: false, message: "New password must be different from the current password." });
+      setFeedback({ ok: false, message: "New password must be different from the current password." });
       return;
     }
-    setSavingPw(true);
-    setPwFeedback(null);
+    setSaving(true);
+    setFeedback(null);
     try {
       await api.changePassword(currentPw, newPw);
       setCurrentPw("");
       setNewPw("");
       setConfirmPw("");
-      setPwFeedback({ ok: true, message: "Your password has been changed. Use it the next time you log in." });
+      setPwMode(false); // collapse back to edit mode
+      setFeedback({ ok: true, message: "Your password has been changed. Use it the next time you log in." });
     } catch (err) {
-      setPwFeedback({ ok: false, message: err instanceof Error ? err.message : "Could not change your password." });
+      setFeedback({ ok: false, message: err instanceof Error ? err.message : "Could not change your password." });
     } finally {
-      setSavingPw(false);
+      setSaving(false);
     }
+  }
+
+  /** The single form's submit always triggers the primary (left) button:
+   *  Save in edit mode, Save Password in password mode. */
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pwMode) void savePassword();
+    else void saveDetails();
+  }
+
+  function enterPasswordMode() {
+    setFeedback(null);
+    setPwMode(true);
+  }
+
+  function exitPasswordMode() {
+    setFeedback(null);
+    setNewPw("");
+    setConfirmPw("");
+    setPwMode(false);
   }
 
   return (
@@ -199,7 +239,8 @@ export default function ProfilePage() {
         {state.kind === "ready" && user && (
           <Reveal className="mt-9 grid items-start gap-6 lg:grid-cols-3">
             {/* Identity panel — every account fact lives here, nowhere else:
-                name + member-since up top, email / status / user ID below */}
+                name + member-since up top, email / status / user ID below,
+                and the motto box last */}
             <section className="card relative flex flex-col items-center overflow-hidden px-7 pb-7 text-center">
               <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5" aria-hidden="true" />
               <span className="relative mt-10 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-3xl font-black text-white shadow-[0_16px_34px_-12px_rgba(249,115,22,0.95)] ring-4 ring-white dark:ring-[#14213D]">
@@ -209,19 +250,11 @@ export default function ProfilePage() {
               <span className="mt-3.5 flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-4 py-1.5 text-xs font-bold text-[#EA580C] ring-1 ring-[#FFEDD5] dark:bg-[#F97316]/10 dark:text-[#FB923C] dark:ring-[#F97316]/25">
                 <CalendarDays size={13} /> Member since {formatMemberSince(user.created_at)}
               </span>
-              <div className="mt-8 w-full">
-                <div className="rounded-[20px] bg-gradient-to-br from-[#FFF7ED] to-[#FDEBD7] px-5 py-6 ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
-                  <HeartPulse size={34} className="mx-auto text-[#F97316]" strokeWidth={1.7} />
-                  <p className="mt-3 text-[15px] font-extrabold leading-snug text-[#111827] dark:text-[#F3F4F6]">
-                    Healthy Today,<br />Stronger Tomorrow
-                  </p>
-                </div>
-              </div>
               <dl className="mt-6 w-full space-y-3 border-t border-[#F3F4F6] pt-6 text-left text-sm dark:border-[#26334E]">
                 <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
                   <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Email</dt>
                   <dd className="mt-1 break-all font-bold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.email}</dd>
-                  <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your sign-in email — it can&apos;t be changed here.</dd>
+                  <dd className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Your sign-in email — you can change it under Edit Details.</dd>
                 </div>
                 <div className="rounded-2xl bg-[#F9FAFB] p-4 ring-1 ring-[#E5E7EB] dark:bg-[#1A2A47] dark:ring-[#26334E]">
                   <dt className="text-xs font-bold uppercase tracking-wide text-[#6B7280] dark:text-[#94A3B8]">Account Status</dt>
@@ -233,6 +266,15 @@ export default function ProfilePage() {
                   <dd className="mt-1 break-all font-mono text-[13px] font-semibold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.id}</dd>
                 </div>
               </dl>
+              {/* Motto box — the last element of the identity panel */}
+              <div className="mt-6 w-full">
+                <div className="rounded-[20px] bg-gradient-to-br from-[#FFF7ED] to-[#FDEBD7] px-5 py-6 ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
+                  <HeartPulse size={34} className="mx-auto text-[#F97316]" strokeWidth={1.7} />
+                  <p className="mt-3 text-[15px] font-extrabold leading-snug text-[#111827] dark:text-[#F3F4F6]">
+                    Healthy Today,<br />Stronger Tomorrow
+                  </p>
+                </div>
+              </div>
             </section>
 
             <div className="space-y-6 lg:col-span-2">
@@ -269,59 +311,89 @@ export default function ProfilePage() {
                   Edit Details &amp; Password
                 </h2>
 
-                <form onSubmit={saveDetails} className="mt-6">
-                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#374151] dark:text-[#CBD3E1]">Edit Details</h3>
-                  <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="flex-1">
-                      <label htmlFor="profile-name" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Display name</label>
-                      <div className="relative">
-                        <User size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9CA3AF] dark:text-[#71809C]" />
-                        <input
-                          id="profile-name"
-                          type="text"
-                          required
-                          maxLength={80}
-                          autoComplete="name"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          placeholder="Your name"
-                          className={inputCls}
-                        />
-                      </div>
+                <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                  <div>
+                    <label htmlFor="profile-name" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Name</label>
+                    <div className="relative">
+                      <User size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9CA3AF] dark:text-[#71809C]" />
+                      <input
+                        id="profile-name"
+                        type="text"
+                        maxLength={80}
+                        autoComplete="name"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        placeholder="Your name"
+                        className={inputCls}
+                      />
                     </div>
-                    <button
-                      type="submit"
-                      disabled={savingDetails || editName.trim() === user.name}
-                      className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {savingDetails ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />}
-                      {savingDetails ? "Saving…" : "Save Changes"}
-                    </button>
                   </div>
-                  <FeedbackLine feedback={detailsFeedback} />
-                </form>
-
-                <form onSubmit={savePassword} className="mt-7 space-y-4 border-t border-[#F3F4F6] pt-6 dark:border-[#26334E]">
-                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#374151] dark:text-[#CBD3E1]">Change Password</h3>
+                  <div>
+                    <label htmlFor="profile-email" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Email</label>
+                    <div className="relative">
+                      <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9CA3AF] dark:text-[#71809C]" />
+                      <input
+                        id="profile-email"
+                        type="email"
+                        autoComplete="email"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        placeholder="Your sign-in email"
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
                   <div>
                     <label htmlFor="pw-current" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Current password</label>
-                    <PasswordInput id="pw-current" required autoComplete="current-password" value={currentPw} onChange={setCurrentPw} placeholder="Your current password" className={inputCls} />
+                    <PasswordInput id="pw-current" autoComplete="current-password" value={currentPw} onChange={setCurrentPw} placeholder="Your current password" className={inputCls} />
+                    <p className="mt-1.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Required to save any change — it confirms the account is yours.</p>
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="pw-new" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">New password</label>
-                      <PasswordInput id="pw-new" required minLength={8} autoComplete="new-password" value={newPw} onChange={setNewPw} placeholder="At least 8 characters" className={inputCls} />
+                  {pwMode && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="pw-new" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">New password</label>
+                        <PasswordInput id="pw-new" autoComplete="new-password" value={newPw} onChange={setNewPw} placeholder="At least 8 characters" className={inputCls} />
+                      </div>
+                      <div>
+                        <label htmlFor="pw-confirm" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Confirm password</label>
+                        <PasswordInput id="pw-confirm" autoComplete="new-password" value={confirmPw} onChange={setConfirmPw} placeholder="Repeat the new password" className={inputCls} />
+                      </div>
                     </div>
-                    <div>
-                      <label htmlFor="pw-confirm" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Confirm new password</label>
-                      <PasswordInput id="pw-confirm" required minLength={8} autoComplete="new-password" value={confirmPw} onChange={setConfirmPw} placeholder="Repeat the new password" className={inputCls} />
-                    </div>
+                  )}
+                  <FeedbackLine feedback={feedback} />
+                  {/* The action pair. These two buttons NEVER remount: in
+                      edit mode they sit apart as Save / Change Password;
+                      in password mode the container gap animates to zero
+                      and the inner corners square off, merging them into
+                      one joined pair labelled Save Password / Cancel.
+                      Only the gap, radii and label text change. */}
+                  <div className="flex pt-1" style={{ gap: pwMode ? 0 : 12, transition: "gap 300ms ease" }}>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="btn-primary btn-pair flex-1 justify-center disabled:cursor-not-allowed disabled:opacity-60"
+                      style={{
+                        transition: "border-radius 300ms ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease",
+                        borderTopRightRadius: pwMode ? 0 : undefined,
+                        borderBottomRightRadius: pwMode ? 0 : undefined,
+                      }}
+                    >
+                      {saving ? <Loader2 className="animate-spin" size={17} /> : pwMode ? <KeyRound size={17} /> : <Save size={17} />}
+                      {pwMode ? (saving ? "Updating…" : "Save Password") : saving ? "Saving…" : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={pwMode ? exitPasswordMode : enterPasswordMode}
+                      className="btn-outline btn-pair flex-1 justify-center"
+                      style={{
+                        transition: "border-radius 300ms ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease",
+                        borderTopLeftRadius: pwMode ? 0 : undefined,
+                        borderBottomLeftRadius: pwMode ? 0 : undefined,
+                      }}
+                    >
+                      {pwMode ? "Cancel" : (<><KeyRound size={17} /> Change Password</>)}
+                    </button>
                   </div>
-                  <FeedbackLine feedback={pwFeedback} />
-                  <button type="submit" disabled={savingPw} className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-60">
-                    {savingPw ? <Loader2 className="animate-spin" size={17} /> : <KeyRound size={17} />}
-                    {savingPw ? "Updating…" : "Update Password"}
-                  </button>
                 </form>
               </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, History, Loader2, Trash2 } from "lucide-react";
@@ -15,7 +15,20 @@ import { formatDisplayDate } from "@/lib/utils";
 import { downloadReport } from "@/lib/report";
 
 type Filter = "All Results" | "Normal" | "Abnormal";
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 5;
+
+/**
+ * Page-number sequence with ellipses, mirroring the e-commerce admin's
+ * table pagination: all pages when there are few; otherwise a window
+ * around the current page with the first and last page always shown.
+ */
+function paginationRange(current: number, total: number): (number | "…")[] {
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+  if (current <= 2) return [1, 2, 3, 4, "…", total];
+  if (current === 3) return [1, 3, 4, 5, "…", total];
+  if (current >= total - 2) return [1, "…", total - 3, total - 2, total - 1, total];
+  return [1, "…", current - 1, current, current + 1, "…", total];
+}
 
 /** Row thumbnail: the X-ray the user actually uploaded for this analysis
  *  (served by the backend from the stored record image). Records saved
@@ -57,6 +70,7 @@ export default function HistoryPage() {
   const [filter, setFilter] = useState<Filter>("All Results");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -85,6 +99,20 @@ export default function HistoryPage() {
   );
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pageItems = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  // Never strand the reader on a page that no longer exists — e.g. after
+  // deleting the last entry of the last page, fall back to the new last
+  // page instead of showing an empty list.
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  /** Page changes also return the reader to the top of the list. */
+  function goToPage(n: number) {
+    const target = Math.min(Math.max(1, n), pageCount);
+    setPage(target);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function handleDelete(id: string) {
     setBusyId(id);
@@ -153,7 +181,7 @@ export default function HistoryPage() {
           </div>
         ) : (
           <>
-            <div className="mt-9 space-y-5">
+            <div ref={listTopRef} className="mt-9 scroll-mt-28 space-y-5">
               {pageItems.map((r, idx) => {
                 const abnormal = r.verdict === "Abnormal";
                 const top = r.top_prediction;
@@ -223,40 +251,61 @@ export default function HistoryPage() {
             </div>
 
             {visible.length > PAGE_SIZE && (
-              <div className="mt-10 flex items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] dark:text-[#CBD3E1] transition hover:border-[#F97316] dark:border-[#26334E] dark:bg-[#14213D] disabled:opacity-40"
-                >
-                  <ChevronLeft size={17} />
-                </button>
-                {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+              /* Pagination bar in the e-commerce admin's table style:
+                 "Showing X to Y of Z records" (numbers bold) on the left,
+                 Previous / numbered pages / Next on the right — rendered
+                 only when there is more than one page. */
+              <div className="mt-8 flex flex-row flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-5 dark:border-[#26334E]">
+                <p className="shrink-0 text-center text-xs text-[#6B7280] dark:text-[#94A3B8] sm:text-left">
+                  Showing{" "}
+                  <span className="font-bold text-[#111827] dark:text-[#F3F4F6]">{(page - 1) * PAGE_SIZE + 1}</span>{" "}
+                  to{" "}
+                  <span className="font-bold text-[#111827] dark:text-[#F3F4F6]">{Math.min(page * PAGE_SIZE, visible.length)}</span>{" "}
+                  of{" "}
+                  <span className="font-bold text-[#111827] dark:text-[#F3F4F6]">{visible.length}</span>{" "}
+                  records
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
-                    key={n}
                     type="button"
-                    onClick={() => setPage(n)}
-                    aria-current={n === page ? "page" : undefined}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold transition ${
-                      n === page
-                        ? "bg-[#F97316] text-white shadow-[0_10px_22px_-10px_rgba(249,115,22,0.9)]"
-                        : "border border-[#E5E7EB] bg-white text-[#374151] dark:text-[#CBD3E1] hover:border-[#F97316] dark:border-[#26334E] dark:bg-[#14213D]"
-                    }`}
+                    aria-label="Previous page"
+                    disabled={page <= 1}
+                    onClick={() => goToPage(page - 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#374151] transition hover:border-[#F97316] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#26334E] dark:bg-[#14213D] dark:text-[#CBD3E1] dark:hover:border-[#F97316] dark:hover:text-[#FB923C]"
                   >
-                    {n}
+                    <ChevronLeft size={15} />
                   </button>
-                ))}
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={page >= pageCount}
-                  onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] dark:text-[#CBD3E1] transition hover:border-[#F97316] dark:border-[#26334E] dark:bg-[#14213D] disabled:opacity-40"
-                >
-                  <ChevronRight size={17} />
-                </button>
+                  {paginationRange(page, pageCount).map((n, i) =>
+                    n === "…" ? (
+                      <span key={`ellipsis-${i}`} className="flex h-9 w-5 select-none items-center justify-center text-xs text-[#9CA3AF] dark:text-[#71809C]">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => goToPage(n)}
+                        aria-current={n === page ? "page" : undefined}
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-xs transition ${
+                          n === page
+                            ? "bg-[#F97316] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,0.9)]"
+                            : "border border-[#E5E7EB] bg-white font-semibold text-[#374151] hover:border-[#F97316] hover:text-[#EA580C] dark:border-[#26334E] dark:bg-[#14213D] dark:text-[#CBD3E1] dark:hover:border-[#F97316] dark:hover:text-[#FB923C]"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    disabled={page >= pageCount}
+                    onClick={() => goToPage(page + 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#374151] transition hover:border-[#F97316] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#26334E] dark:bg-[#14213D] dark:text-[#CBD3E1] dark:hover:border-[#F97316] dark:hover:text-[#FB923C]"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
               </div>
             )}
           </>

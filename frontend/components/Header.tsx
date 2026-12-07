@@ -20,6 +20,14 @@ const nav = [
 /** Home-page section ids targeted by the "/#…" nav links, in document order. */
 const SECTION_IDS = ["features", "analyze", "about", "contact"] as const;
 
+/** Scroll-spy reading line: a section counts as current once its top
+ *  crosses this line. It cannot sit at the header itself — the sections
+ *  near the end of the page (About, Contact) can never scroll that high
+ *  because the page runs out first — so the line sits in the reading
+ *  zone at 40% of the viewport height, never above the sticky header. */
+const SPY_LINE_MIN_PX = 120;
+const SPY_LINE_RATIO = 0.4;
+
 function sectionIdOf(href: string): string | null {
   return href.startsWith("/#") ? href.slice(2) : null;
 }
@@ -45,44 +53,58 @@ export default function Header() {
    * Only meaningful while isHome; route pages use pathname matching.
    */
   const [activeSection, setActiveSection] = useState<string | null>(null);
-  const visibleRef = useRef<Set<string>>(new Set());
   /** A tab pinned by a click or a hash navigation: while the pin is fresh
    *  it wins over the scroll-spy (the page is still smooth-scrolling
-   *  towards it); the pin is released as soon as the pinned section
-   *  actually enters the spy band. */
+   *  towards it); the pin is released as soon as the spy rule itself
+   *  lands on the pinned section. */
   const pinRef = useRef<{ id: string | null; until: number } | null>(null);
 
   const recomputeActive = useCallback(() => {
-    // The contact footer is short (221px) and sits directly under About:
-    // at maximum scroll About still crosses the spy band while the footer
-    // itself can never reach it, so position alone cannot tell "clicked
-    // About" from "clicked Contact" — both land at the same scroll offset.
+    // Position rule: the active section is the LAST section whose top has
+    // scrolled past the reading line. Between sections the PREVIOUS
+    // section stays active — the highlight can never fall back to Home
+    // mid-page the way the old intersection-band spy did whenever a gap
+    // between sections left nothing inside its band. Above Features no
+    // section has passed the line yet, so Home is active. The sequence
+    // on a top→bottom scroll is therefore monotonic:
+    // Home → Features → Analyze → About → Contact.
+    const line = Math.max(SPY_LINE_MIN_PX, Math.round(window.innerHeight * SPY_LINE_RATIO));
+    let current: string | null = null;
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= line) current = id;
+    }
     const atBottom =
       window.innerHeight + window.scrollY >=
       document.documentElement.scrollHeight - 4;
     const pin = pinRef.current;
-    if (pin && Date.now() < pin.until) {
-      if (pin.id === null || visibleRef.current.has(pin.id)) {
-        pinRef.current = null; // arrived — hand control back to the spy
-      } else {
+    if (atBottom) {
+      // The short contact footer (221px) sits directly under About, and
+      // clicks on About and Contact land on this very same scroll offset
+      // (both targets clamp to maximum scroll) — position alone cannot
+      // tell them apart, so an explicit About/Contact pin sticks for as
+      // long as the reader stays at the bottom. A plain scroll to the
+      // bottom, with no pin, lands on Contact.
+      if (pin && (pin.id === "about" || pin.id === "contact")) {
         setActiveSection(pin.id);
         return;
       }
-    }
-    // A Contact pin sticks for as long as the reader stays at the bottom
-    // (its section can never enter the band to release the pin).
-    if (pin && pin.id === "contact" && atBottom) {
       setActiveSection("contact");
       return;
     }
-    const inBand = SECTION_IDS.find((id) => visibleRef.current.has(id));
-    if (inBand) {
-      setActiveSection(inBand);
-      return;
+    if (pin) {
+      if (Date.now() < pin.until) {
+        if (pin.id === current) {
+          pinRef.current = null; // arrived — hand control back to the spy
+        } else {
+          setActiveSection(pin.id);
+          return;
+        }
+      } else {
+        pinRef.current = null; // stale pin away from the bottom: forget it
+      }
     }
-    // Nothing in the band: at the bottom (e.g. tall viewports, where the
-    // whole footer is on screen) that means Contact; anywhere else, Home.
-    setActiveSection(atBottom ? "contact" : null);
+    setActiveSection(current);
   }, []);
 
   const pinSection = useCallback((id: string | null, durationMs: number) => {
@@ -123,32 +145,16 @@ export default function Header() {
     };
   }, [isHome, pinSection]);
 
-  // Scroll-spy: a section counts as "in view" while it crosses the band
-  // just under the sticky header (top 96px … 40% of the viewport). Scroll
-  // events feed the same recompute for the bottom-of-page rule.
+  // Scroll-spy: purely position-based (see recomputeActive) — scroll and
+  // resize events recompute which section top last crossed the spy line.
   useEffect(() => {
     if (!isHome) return;
-    visibleRef.current = new Set();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = visibleRef.current;
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target.id);
-          else visible.delete(entry.target.id);
-        }
-        recomputeActive();
-      },
-      { rootMargin: "-96px 0px -60% 0px", threshold: 0 }
-    );
-    for (const id of SECTION_IDS) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
     window.addEventListener("scroll", recomputeActive, { passive: true });
+    window.addEventListener("resize", recomputeActive);
     recomputeActive();
     return () => {
-      observer.disconnect();
       window.removeEventListener("scroll", recomputeActive);
+      window.removeEventListener("resize", recomputeActive);
     };
   }, [isHome, recomputeActive]);
 

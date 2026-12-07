@@ -432,6 +432,14 @@ select:focus {
   font-size: 1rem;
 }
 
+/* Tighter horizontal padding for buttons that share a row as a pair
+   (the profile Save / Change Password pair): at the standard pill
+   padding the pair's combined min-content overflows small screens. */
+.btn-pair {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
 /* Small soft chip / badge */
 .chip {
   display: inline-flex;

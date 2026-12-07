@@ -87,14 +87,39 @@ def register_user(name: str, email: str, password: str) -> dict:
     return doc
 
 
-def update_user_name(user: dict, name: str) -> dict:
-    """Update the display name; returns the refreshed user document."""
+def update_user_profile(user: dict, name: str | None, email: str | None, current_password: str) -> dict:
+    """Update the display name and/or the sign-in email.
+
+    Every profile change is confirmed with the account's current password
+    (bcrypt-verified) first — a session token alone must not be enough to
+    move the sign-in email to an address the owner does not control. The
+    email must stay unique across accounts. Returns the refreshed user
+    document.
+    """
+    if not verify_password(current_password, user.get("password_hash", "")):
+        raise HTTPException(400, "Current password is incorrect")
+    updates: dict = {}
+    if name is not None:
+        updates["name"] = name.strip()
+    if email is not None:
+        updates["email"] = email.strip().lower()
     db = get_db()
     if db is None:
         raise HTTPException(503, DB_UNAVAILABLE)
     try:
-        db.users.update_one({"_id": user["_id"]}, {"$set": {"name": name.strip()}})
+        new_email = updates.get("email")
+        if new_email is not None and new_email != user.get("email"):
+            clash = db.users.find_one({"email": new_email})
+            if clash is not None and clash.get("_id") != user.get("_id"):
+                raise HTTPException(400, "Email is already in use")
+        if updates:
+            try:
+                db.users.update_one({"_id": user["_id"]}, {"$set": updates})
+            except DuplicateKeyError as exc:
+                raise HTTPException(400, "Email is already in use") from exc
         fresh = db.users.find_one({"_id": user["_id"]})
+    except HTTPException:
+        raise
     except PyMongoError as exc:
         log.warning("Profile update failed: %s", exc)
         raise HTTPException(503, DB_UNAVAILABLE) from exc
