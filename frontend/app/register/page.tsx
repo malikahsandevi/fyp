@@ -7,6 +7,7 @@ import { Loader2, Mail, User, UserPlus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
+import Reveal from "@/components/Reveal";
 import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/api";
 import { getToken, setSession } from "@/lib/auth";
@@ -48,7 +49,7 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
       <Header />
       <main className="mx-auto flex max-w-7xl items-center justify-center px-5 py-16 lg:px-8">
-        <div className="card w-full max-w-md p-8 sm:p-10">
+        <Reveal className="card w-full max-w-md p-8 sm:p-10">
           <div className="flex flex-col items-center text-center">
             <Logo size={52} />
             <h1 className="mt-5 text-[28px] font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">Create your account</h1>
@@ -95,7 +96,7 @@ export default function RegisterPage() {
               Log in
             </Link>
           </p>
-        </div>
+        </Reveal>
       </main>
       <Footer />
     </div>

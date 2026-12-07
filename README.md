@@ -71,8 +71,9 @@ npm run start                      # http://localhost:3000
 9. Open **Profile**: your real account (name, email, member-since date) and
    your scan statistics from the database. (Signed out, it shows Login /
    Sign Up actions instead — the page holds no hardcoded person data.)
-10. Open **Models & Knowledge** (top nav): model **v1 (DenseNet121)** is
-    active, the knowledge base shows **15 documents** indexed; **Re-index**
+10. Open **Models & Knowledge** (top nav): model **v2 (DenseNet121)** is
+    active (v1 is retained in the registry — see "Models" below), the
+    knowledge base shows **15 documents** indexed; **Re-index**
     reloads the knowledge base without restarting.
 
 Proposal documents (proposal + presentation) are in `docs/`.
@@ -80,8 +81,9 @@ Proposal documents (proposal + presentation) are in `docs/`.
 ```
 medvision-ai-final/
 ├─ model_registry/      <- MODELS (alag attach hote hain, backend code se bahar)
-│   ├─ active.json         {"active_model": "v1"}
-│   └─ v1/ config.json + model.pth
+│   ├─ active.json         {"active_model": "v2"}
+│   ├─ v2/ config.json + model.pth   <- ACTIVE: naya trained model, per-class thresholds
+│   └─ v1/ config.json + model.pth   <- pehla model (rollback ke liye mehfooz)
 ├─ backend/             <- FastAPI (Python)
 │   ├─ app/inference/      adapters, model service (hot-swap), predictor, Grad-CAM
 │   ├─ app/rag/            knowledge-base loader + cosine retrieval (swappable embedder)
@@ -248,6 +250,25 @@ configured with the same `.env` variables instead.
 image -> preprocess (resize 224x224 -> normalize — the training-aligned default; the checkpoint's training config used a pre-resized `processed_224` cache with no enhancement step. Optional proposal-step-2 enhancement — median denoise + CLAHE — is available via `PREPROCESS_ENHANCE=true` for demonstration) -> CNN scores -> flagged findings -> knowledge retrieval (cosine similarity >= `RETRIEVAL_MIN_SCORE`) -> report -> JSON.
 Agar kisi finding ke liye threshold se upar koi context nahi mila to text suppress hota hai aur "manual evaluation required" dikhta hai.
 Grad-CAM: `POST /api/v1/gradcam?label=...` (frontend mein score row click karne par).
+
+## Models — v2 active hai (2026-12-07)
+
+Registry mein do trained models hain, dono DenseNet-121 / 14 classes
+(checkpoints ki `class_names` tarteeb dono mein bilkul aik jaisi hai):
+
+- **v2 — ACTIVE.** Group ka naya trained model (14,881 records; held-out
+  test par group ki supplied evaluation: macro AUROC 0.806 — tafseel
+  `EVALUATION.md` Part 2 mein). v1 se farq: ye **per-class thresholds**
+  use karta hai jo is ke `config.json` mein validation-tuned hain
+  (Cardiomegaly 0.65, Pneumonia 0.50, baqi 0.10–0.35) — app har label ko
+  usi ki threshold par flag karti hai. Note: itni kam thresholds ki wajah
+  se v2 aam tor par v1 se zyada findings flag karta hai; EVALUATION.md
+  Part 2(b) mein Commons sanity set par is ka asar numbers ke sath likha
+  hai (normals par bhi flags aye hain) — demo se pehle parh lein.
+- **v1 — retained.** Pehla model, single 0.5 threshold. **Rollback:** Models
+  & Knowledge page par v1 ko `Activate` kar dein (ya
+  `model_registry/active.json` mein `"active_model": "v1"` likh kar
+  backend restart kar dein). Koi code change nahi chahiye.
 
 ## Model update kaise karein (backend/frontend code change nahi)
 1. Naya folder `model_registry/v2/` banayein: `model.pth` (`model_state_dict` + ordered `class_names` [+ `metadata`]) aur `config.json` (`architecture`, `checkpoint`, `input_size`, `mean`, `std`, `threshold`, optional `class_thresholds`, `description`).

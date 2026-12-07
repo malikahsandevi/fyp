@@ -1,15 +1,24 @@
 # MedVision AI — Model Evaluation
 
 **What this is:** a small, fully reproducible **sanity-check evaluation** of the
-shipped model (`model_registry/v1`, DenseNet-121, 14 ChestX-ray14 classes),
-run on 2026-12-06 through the app's own inference path
-(`backend/app/inference/predictor.py` — same preprocessing, same 0.5 decision
+shipped models, run through the app's own inference path
+(`backend/app/inference/predictor.py` — same preprocessing, same decision
 thresholds as the live API). It is **not** a benchmark on the official
-ChestX-ray14 test split, and it must not be quoted as one. All numbers below
-were measured by `backend/evaluation/evaluate.py`; the raw per-image scores
-are preserved in `backend/evaluation/results_commons20.json` (shipped
-pipeline) and `backend/evaluation/results_commons20_enhanced.json`
-(comparison pipeline).
+ChestX-ray14 test split, and it must not be quoted as one.
+
+- **Part 1 (2026-12-06)** covers **model v1** (`model_registry/v1`,
+  DenseNet-121, 14 classes, single 0.5 threshold). All numbers were measured
+  by `backend/evaluation/evaluate.py`; the raw per-image scores are preserved
+  in `backend/evaluation/results_commons20.json` (shipped pipeline) and
+  `backend/evaluation/results_commons20_enhanced.json` (comparison pipeline).
+- **Part 2 (2026-12-07)** covers **model v2** (`model_registry/v2`, the
+  group's newly trained DenseNet-121, now the active model): (a) the
+  held-out test-set evaluation **supplied by the group with the model**,
+  reported verbatim and attributed — it was not re-run here because their
+  test set is not in this package; and (b) the same 16-image Commons sanity
+  check run on v2 (raw scores in
+  `backend/evaluation/results_commons20_v2.json`), so the two models can be
+  compared on identical inputs.
 
 ## Dataset
 
@@ -91,12 +100,117 @@ On this sanity set the enhancement the model never saw in training
 measurably **hurts** — one more reason the training-aligned pipeline is the
 shipped default (see README, "Training parity").
 
-## Bundled sample X-ray (backend/tests/sample_xray.png)
+## Bundled sample X-ray — v1 (backend/tests/sample_xray.png)
 
 | Pipeline | Cardiomegaly | Effusion | Hernia | Flagged (≥ 0.5) |
 |---|---|---|---|---|
 | Enhancement ON (previous default) | 89.85% | 60.24% | 51.74% | Cardiomegaly, Effusion, Hernia |
 | Training-aligned (current default) | 91.62% | 46.74% | 20.56% | Cardiomegaly only |
+
+---
+
+# Part 2 — Model v2 (added 2026-12-07)
+
+Model v2 is the group's newly trained DenseNet-121 (same 14 classes, same
+class order as v1 — verified identical in both checkpoints). It was trained
+on **14,881 selected records** (positive-label instances balanced to 1,500
+per disease, including augmentation), with 2,528 validation and **2,657 test
+records** after cleaning; unknown labels (−1) were masked in training and
+evaluation. Unlike v1's single 0.5 threshold, v2 ships **per-class
+thresholds tuned on its validation set** (e.g. Cardiomegaly 0.65,
+Pneumonia 0.50, most others 0.10–0.35), and the app applies them exactly as
+shipped.
+
+## (a) Supplied held-out test-set evaluation (group's own report)
+
+These numbers come from the `evaluation/` folder delivered with the model
+(`summary.json`, `test_fixed.csv`, `test_validation_tuned.csv`) — **the
+group's own held-out test results, reproduced here verbatim; they were not
+independently re-run**, because the test set itself is not part of this
+package.
+
+Macro-averaged over the 14 labels (2,657 test records):
+
+| Metric | Fixed 0.5 threshold | Validation-tuned thresholds |
+|---|---|---|
+| AUROC | 0.806 | 0.806 |
+| Average precision | 0.498 | 0.498 |
+| Accuracy | 0.879 | 0.824 |
+| Precision | 0.686 | 0.463 |
+| Recall | 0.275 | 0.583 |
+| F1 | 0.344 | 0.496 |
+
+Per-label, validation-tuned (AUROC / F1): Hernia 0.975 / 0.905,
+Cardiomegaly 0.908 / 0.593, Edema 0.884 / 0.479, Emphysema 0.870 / 0.516,
+Pneumonia 0.840 / 0.689, Mass 0.814 / 0.457, Effusion 0.804 / 0.576,
+Fibrosis 0.803 / 0.299, Pneumothorax 0.798 / 0.437, Consolidation 0.741 /
+0.362, Pleural_Thickening 0.740 / 0.334, Atelectasis 0.719 / 0.439,
+Nodule 0.700 / 0.355, Infiltration 0.689 / 0.507.
+
+**On the proposal's ≥ 85 % target:** the supplied fixed-threshold accuracy
+(87.9 %) is above 85 % as a raw number — but, exactly as Part 1's Limits
+explain, plain accuracy on a sparse multi-label test set is inflated by
+true negatives (predicting "nothing" already scores ≈ 0.88 here), and the
+balanced metrics from the same run (F1 0.344 at 0.5; 0.496 tuned; average
+precision 0.498) are far below 85 %. The honest statement is unchanged:
+**the ≥ 85 % accuracy/precision/recall/F1 criterion is not established** —
+v2's own numbers confirm accuracy only in the inflated sense. Also note the
+group's own caveat, kept from their handoff: the v1 and v2 test sets
+differ, so **no v1-vs-v2 superiority claim** is made from these tables;
+threshold tuning deliberately trades precision for fewer missed positives.
+
+## (b) The same 16-image Commons sanity check, run on v2
+
+Same images, same harness (`evaluate.py`), v2's per-class thresholds:
+
+| Label | Positives | AUC | Accuracy | Precision | Recall | Specificity | F1 |
+|---|---|---|---|---|---|---|---|
+| Atelectasis | 1 | 0.200 | 0.438 | 0.000 | 0.000 | 0.467 | 0.000 |
+| Cardiomegaly | 2 | 0.929 | 0.875 | 0.500 | 1.000 | 0.857 | 0.667 |
+| Effusion | 2 | 0.929 | 0.938 | 0.667 | 1.000 | 0.929 | 0.800 |
+| Infiltration | 0 | – | 0.875 | 0.000 | – | 0.875 | – |
+| Mass | 0 | – | 0.312 | 0.000 | – | 0.312 | – |
+| Nodule | 0 | – | 0.938 | 0.000 | – | 0.938 | – |
+| Pneumonia | 2 | 0.893 | 0.875 | – | 0.000 | 1.000 | – |
+| Pneumothorax | 2 | 0.786 | 0.875 | – | 0.000 | 1.000 | – |
+| Consolidation | 0 | – | 0.875 | 0.000 | – | 0.875 | – |
+| Edema | 1 | 1.000 | 0.938 | – | 0.000 | 1.000 | – |
+| Emphysema | 1 | 1.000 | 0.938 | 0.500 | 1.000 | 0.933 | 0.667 |
+| Fibrosis | 0 | – | 0.500 | 0.000 | – | 0.500 | – |
+| Pleural_Thickening | 0 | – | 0.875 | 0.000 | – | 0.875 | – |
+| Hernia | 1 | 1.000 | 0.312 | 0.083 | 1.000 | 0.267 | 0.154 |
+
+- **Micro-averaged:** precision 0.109, recall 0.500, F1 0.179.
+- **Macro-averaged** (labels with positives and ≥ 1 positive prediction):
+  precision 0.350, recall 0.800, F1 0.457.
+- **Mean per-label AUC** over the 8 labels with positive cases: **0.842**
+  (v1: 0.785 — v2 ranks several labels better here, e.g. Pneumonia AUC
+  0.536 → 0.893, Pneumothorax 0.750 → 0.786).
+- **Study level:** titled condition top-scored in **4 of 12** abnormal
+  images; **0 of 4 normal images were clean** (v1: 4 of 4).
+
+**Read this honestly — the two v2 evaluations measure different things.**
+On its own in-distribution test split (above), v2 separates all 14 classes
+respectably. On this tiny **out-of-distribution** Commons set, its
+validation-tuned thresholds — several as low as 0.10 — over-flag badly:
+**Hernia fired on all four normal images (scores 0.36–1.00, vs v1's
+0.00–0.01)**, and Mass/Fibrosis crossed their 0.10/0.20 thresholds on most
+images too. Score *ranking* (AUC) improved; score *calibration* on foreign
+images did not transfer. Anyone demoing v2 should expect more flagged
+findings per study than v1 produced, and the flagged list on an unfamiliar
+image should be treated with corresponding caution. This is a property of
+the shipped model + thresholds, reported as measured — nothing was
+re-tuned or hidden.
+
+## Bundled sample X-ray — v2 (backend/tests/sample_xray.png)
+
+| Model | Top scores | Flagged (per-class thresholds) |
+|---|---|---|
+| v2 (active) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
+
+For comparison, on `05-cardiomegaly.jpg` v2 flags Cardiomegaly 98.93 %,
+Hernia 33.27 % and Fibrosis 28.96 %; on `01-normal.jpg` it flags five
+labels (Hernia 99.79 % among them) where v1 flagged none.
 
 ## Limits — read before quoting any number above
 
@@ -111,14 +225,18 @@ shipped default (see README, "Training parity").
 3. **Accuracy is the least informative column.** With 14 labels and sparse
    positives, predicting "nothing" already scores ≈ 0.9 accuracy; that is
    why this report leads with precision / recall / F1 / AUC.
-4. **The proposal's ≥ 85 % target is NOT confirmed by this evaluation.**
-   On this sanity set the model is strong on Cardiomegaly, Effusion,
+4. **The proposal's ≥ 85 % target is NOT confirmed by these evaluations.**
+   On the Part 1 sanity set, v1 is strong on Cardiomegaly, Effusion,
    Emphysema and Hernia, weak on Pneumonia, Pneumothorax and Atelectasis,
-   and Edema ranks correctly but below the flagging threshold. Whether the
-   model meets the ≥ 85 % accuracy/precision/recall/F1 success criterion
-   can only be settled on the full ChestX-ray14 test split with its
-   multi-label ground truth — that benchmark has not been run, and no
-   number for it is claimed anywhere in this package.
+   and Edema ranks correctly but below the flagging threshold. For v2, the
+   group's supplied test-set accuracy (87.9 % at a fixed 0.5 threshold)
+   clears 85 % only in the true-negative-inflated sense Limit 3 describes;
+   its precision/recall/F1 (0.686/0.275/0.344 fixed; 0.463/0.583/0.496
+   tuned) do not. Whether either model meets the ≥ 85 %
+   accuracy/precision/recall/F1 success criterion can only be settled by an
+   independently run benchmark on the full ChestX-ray14 test split with
+   its multi-label ground truth — that benchmark has not been run by us,
+   and no number for it is claimed anywhere in this package.
 5. Scores are raw model outputs, not calibrated probabilities (see the
    disclaimer served with every API response).
 
@@ -126,9 +244,11 @@ shipped default (see README, "Training parity").
 
 ```bash
 cd backend
+# evaluates whichever model version is ACTIVE (model_registry/active.json;
+# v2 since 2026-12-07 — activate v1 first to reproduce the Part 1 numbers)
 python -m evaluation.evaluate --dataset commons20 \
-    --images /path/to/chest-xrays --out evaluation/results_commons20.json
-# comparison run:
+    --images /path/to/chest-xrays --out evaluation/results_commons20_v2.json
+# comparison run (v1, enhanced pipeline):
 PREPROCESS_ENHANCE=true python -m evaluation.evaluate --dataset commons20 \
     --images /path/to/chest-xrays --out evaluation/results_commons20_enhanced.json
 ```

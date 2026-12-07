@@ -44,6 +44,50 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ---------- Themed scrollbar ----------
+ * Slim orange thumb on a theme-surface track, for the page and every
+ * inner scroll area. Firefox uses the html-level scrollbar-* properties
+ * (switched by the same .dark class as the rest of the theme); WebKit
+ * uses the pseudo-elements. The thumb carries a 2px track-coloured
+ * border so it floats inside the track with rounded ends. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #f97316 #f3ede6;
+}
+html.dark {
+  scrollbar-color: #f97316 #0b1526;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #f3ede6;
+}
+.dark ::-webkit-scrollbar-track,
+html.dark::-webkit-scrollbar-track {
+  background: #0b1526;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f97316, #ea580c);
+  border: 2px solid #f3ede6;
+  border-radius: 8px;
+}
+.dark ::-webkit-scrollbar-thumb,
+html.dark::-webkit-scrollbar-thumb {
+  border-color: #0b1526;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
+.dark ::-webkit-scrollbar-thumb:hover,
+html.dark::-webkit-scrollbar-thumb:hover {
+  background: #fb923c;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 body {
   font-family: var(--font-inter), system-ui, sans-serif;
   background: #fffdfa;
@@ -237,6 +281,55 @@ select:focus {
   }
 }
 
+/* ---------- Brand loader (components/BrandLoader.tsx + UploadZone busy
+ * state): the ECG line inside the logo draws itself on a loop, the mark
+ * breathes gently, and a slim orange bar sweeps underneath. All three stop
+ * under prefers-reduced-motion (see the reduce block below). */
+.brand-ecg-line {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: brand-ecg 2.2s ease-in-out infinite;
+}
+@keyframes brand-ecg {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  55% {
+    stroke-dashoffset: 0;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.3;
+  }
+}
+.brand-logo-pulse {
+  animation: brand-pulse 2.2s ease-in-out infinite;
+}
+@keyframes brand-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+.brand-bar-fill {
+  animation: brand-bar 1.4s ease-in-out infinite;
+}
+@keyframes brand-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-scanline {
     display: none;
@@ -244,6 +337,14 @@ select:focus {
   .ecg-flatline {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .brand-ecg-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .brand-logo-pulse,
+  .brand-bar-fill {
+    animation: none;
   }
   .float-slow,
   .float-slower,

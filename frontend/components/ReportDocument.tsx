@@ -297,7 +297,7 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
                         <div
                           style={{
                             position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3.5,
-                            width: `${Math.min(100, Math.max(0, p.score * 100))}%`, background: "#2C4A7C",
+                            width: `${Math.min(100, Math.max(0, p.score * 100))}%`, background: p.flagged ? "#EA580C" : "#F97316",
                           }}
                         />
                       </div>

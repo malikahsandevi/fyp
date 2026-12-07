@@ -460,7 +460,7 @@ function ResultContent() {
                         <span className="w-28 flex-none truncate font-semibold text-[#374151] dark:text-[#CBD3E1]">{humanize(p.label)}</span>
                         <span className="relative h-[6.5px] flex-1 rounded-[3.5px] bg-[#F3F4F6] dark:bg-white/10">
                           <span
-                            className="absolute inset-y-0 left-0 rounded-[3.5px] bg-[#2C4A7C]"
+                            className={`absolute inset-y-0 left-0 rounded-[3.5px] ${p.flagged ? "bg-[#EA580C]" : "bg-[#F97316]"}`}
                             style={{ width: `${Math.min(100, Math.max(0, p.score * 100))}%` }}
                           />
                         </span>

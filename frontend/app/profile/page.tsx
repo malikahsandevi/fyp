@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Clock, CloudUpload, HeartPulse, History, Loader2, LogIn, Mail, ScanLine, Settings2, User, UserPlus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Reveal from "@/components/Reveal";
 import { api, type AuthUser } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { formatDisplayDate, formatMemberSince, initialsOf } from "@/lib/utils";
@@ -91,7 +92,7 @@ export default function ProfilePage() {
         )}
 
         {state.kind === "signedOut" && (
-          <section className="card mx-auto mt-12 w-full max-w-md p-8 text-center sm:p-10">
+          <Reveal className="card mx-auto mt-12 w-full max-w-md p-8 text-center sm:p-10">
             <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] text-[#F97316] ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
               <User size={36} />
             </span>
@@ -108,11 +109,11 @@ export default function ProfilePage() {
                 <UserPlus size={17} /> Sign Up
               </Link>
             </div>
-          </section>
+          </Reveal>
         )}
 
         {state.kind === "ready" && user && (
-          <div className="mt-9 grid gap-6 lg:grid-cols-3">
+          <Reveal className="mt-9 grid gap-6 lg:grid-cols-3">
             {/* Profile card — the real signed-in account */}
             <section className="card relative flex flex-col items-center overflow-hidden px-7 pb-7 text-center">
               <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5" aria-hidden="true" />
@@ -200,7 +201,7 @@ export default function ProfilePage() {
                 </div>
               </section>
             </div>
-          </div>
+          </Reveal>
         )}
       </main>
       <Footer />

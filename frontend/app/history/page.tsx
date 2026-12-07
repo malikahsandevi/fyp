@@ -7,6 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, Hi
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CustomSelect from "@/components/CustomSelect";
+import Reveal from "@/components/Reveal";
 import XrayVisual from "@/components/XrayVisual";
 import { api, humanize, type HistorySummary } from "@/lib/api";
 import { getToken, loginRedirect } from "@/lib/auth";
@@ -121,11 +122,11 @@ export default function HistoryPage() {
         ) : (
           <>
             <div className="mt-9 space-y-5">
-              {pageItems.map((r) => {
+              {pageItems.map((r, idx) => {
                 const abnormal = r.verdict === "Abnormal";
                 const top = r.top_prediction;
                 return (
-                  <div key={r.id} className="card card-hover flex flex-wrap items-center gap-5 p-5 sm:p-6">
+                  <Reveal key={r.id} delay={Math.min(idx * 0.06, 0.3)} className="card card-hover flex flex-wrap items-center gap-5 p-5 sm:p-6">
                     <XrayVisual small className="h-[86px] w-[104px] shrink-0 rounded-2xl" />
                     <div className="min-w-[190px]">
                       <p className="font-extrabold text-[#111827] dark:text-[#F3F4F6]">{r.file_name}</p>
@@ -167,7 +168,7 @@ export default function HistoryPage() {
                         <Trash2 size={16} /> Delete
                       </button>
                     </div>
-                  </div>
+                  </Reveal>
                 );
               })}
               {visible.length === 0 && (

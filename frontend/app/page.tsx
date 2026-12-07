@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Brain, CheckCircle2, CloudUpload, FileText, HeartPulse, Layers, Play,
   ScanSearch, ShieldCheck, Stethoscope, UploadCloud, Zap,
@@ -56,6 +56,9 @@ const heroFacts = [
 ];
 
 export default function Home() {
+  // With prefers-reduced-motion, nothing starts hidden and nothing moves:
+  // every motion element below gets initial={false} and renders statically.
+  const reduce = useReducedMotion();
   return (
     <div className="min-h-screen">
       <Header />
@@ -67,7 +70,7 @@ export default function Home() {
           <div className="pointer-events-none absolute -right-20 top-10 h-72 w-72 rounded-full bg-[#FFEDD5] blur-3xl dark:bg-[#F97316]/10" aria-hidden="true" />
 
           <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 lg:grid-cols-2 lg:px-8 lg:pb-24 lg:pt-20">
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
+            <motion.div initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
               <span className="chip">
                 <span className="pulse-dot h-2 w-2 rounded-full bg-[#F97316]" />
                 AI Powered · DenseNet-121
@@ -100,7 +103,7 @@ export default function Home() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
+              initial={reduce ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.65, delay: 0.15 }}
               className="relative mx-auto w-full max-w-[540px]"
@@ -153,7 +156,7 @@ export default function Home() {
             {features.map(({ Icon, title, text, extra, span }, i) => (
               <motion.article
                 key={title}
-                initial={{ opacity: 0, y: 24 }}
+                initial={reduce ? false : { opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.45, delay: i * 0.08 }}
@@ -184,15 +187,22 @@ export default function Home() {
             <ol className="relative mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
               <span className="absolute left-0 right-0 top-7 hidden border-t-2 border-dashed border-[#FED7AA] dark:border-[#F97316]/30 lg:block" aria-hidden="true" />
               {steps.map(({ Icon, label }, i) => (
-                <li key={label} className="relative flex flex-col items-center text-center">
-                  <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#F97316] shadow-[0_10px_24px_-12px_rgba(17,24,39,0.35)] ring-1 ring-[#E5E7EB] dark:bg-[#14213D] dark:ring-[#26334E]">
+                <motion.li
+                  key={label}
+                  initial={reduce ? false : { opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.45, delay: i * 0.12, ease: "easeOut" }}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#F97316] shadow-[0_10px_24px_-12px_rgba(17,24,39,0.35)] ring-1 ring-[#E5E7EB] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_30px_-12px_rgba(249,115,22,0.55)] dark:bg-[#14213D] dark:ring-[#26334E]">
                     <Icon size={24} />
                     <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#F97316] text-[11px] font-extrabold text-white">
                       {i + 1}
                     </span>
                   </span>
                   <p className="mt-4 text-sm font-bold text-[#111827] dark:text-[#F3F4F6]">{label}</p>
-                </li>
+                </motion.li>
               ))}
             </ol>
           </div>
@@ -200,7 +210,13 @@ export default function Home() {
 
         {/* TRY IT NOW */}
         <section id="try" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8">
-          <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] p-8 shadow-[0_24px_50px_-30px_rgba(249,115,22,0.5)] ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5 dark:ring-[#F97316]/25 sm:p-12">
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] p-8 shadow-[0_24px_50px_-30px_rgba(249,115,22,0.5)] ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5 dark:ring-[#F97316]/25 sm:p-12"
+          >
             <div className="dotgrid pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-70 [mask-image:radial-gradient(black,transparent_70%)]" aria-hidden="true" />
             <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.35fr]">
               <div>
@@ -220,12 +236,18 @@ export default function Home() {
               </div>
               <UploadZone />
             </div>
-          </div>
+          </motion.div>
         </section>
 
         {/* ABOUT */}
         <section id="about" className="mx-auto grid max-w-7xl scroll-mt-24 items-center gap-12 px-5 pb-24 lg:grid-cols-2 lg:px-8">
-          <div className="relative mx-auto flex h-[320px] w-full max-w-[420px] items-center justify-center">
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="relative mx-auto flex h-[320px] w-full max-w-[420px] items-center justify-center"
+          >
             <div className="absolute left-2 top-8 h-56 w-56 rounded-full bg-[#FDEBD7] dark:bg-[#F97316]/10" aria-hidden="true" />
             <div className="absolute bottom-4 right-6 h-32 w-32 rounded-full bg-[#FFF3E8] dark:bg-[#F97316]/10" aria-hidden="true" />
             <div className="card relative flex h-60 w-60 flex-col items-center justify-center" style={{ borderRadius: "9999px" }}>
@@ -233,8 +255,13 @@ export default function Home() {
               <HeartPulse size={34} className="mt-2 text-[#F97316]" />
             </div>
             <span className="absolute right-10 top-6 flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#F97316] text-4xl font-extrabold text-white shadow-[0_18px_36px_-14px_rgba(249,115,22,0.9)]">+</span>
-          </div>
-          <div>
+          </motion.div>
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.55, delay: 0.12, ease: "easeOut" }}
+          >
             <span className="eyebrow">About</span>
             <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">
               About MedVision <span className="text-gradient">AI</span>
@@ -254,7 +281,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-          </div>
+          </motion.div>
         </section>
       </main>
       <Footer />

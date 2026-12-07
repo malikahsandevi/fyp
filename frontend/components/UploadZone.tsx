@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CloudUpload, Loader2, Lock } from "lucide-react";
+import { CloudUpload, Lock } from "lucide-react";
+import Logo from "./Logo";
 import { api } from "@/lib/api";
 import { getToken, loginRedirect } from "@/lib/auth";
 import { setLastFile, stashLastResult } from "@/lib/utils";
@@ -98,8 +99,14 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
         </p>
         <p className="mt-1 text-sm text-[#6B7280] dark:text-[#94A3B8]">or click to browse — PNG or JPEG, up to 10 MB</p>
         {busy && (
-          <span className="mt-4 flex items-center gap-2 text-sm font-semibold text-[#EA580C]">
-            <Loader2 className="animate-spin" size={20} /> Running DenseNet-121 inference…
+          <span className="mt-5 flex flex-col items-center gap-2.5" role="status" aria-label="Analyzing your X-ray">
+            <Logo size={46} animated />
+            <span className="text-sm font-semibold text-[#EA580C] dark:text-[#FB923C]">
+              Running DenseNet-121 inference — writing your report…
+            </span>
+            <span className="block h-1 w-40 overflow-hidden rounded-full bg-[#FFEDD5] dark:bg-white/10" aria-hidden="true">
+              <span className="brand-bar-fill block h-full w-1/3 rounded-full bg-[#F97316]" />
+            </span>
           </span>
         )}
       </div>

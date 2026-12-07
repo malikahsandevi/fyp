@@ -2,7 +2,7 @@
  * MedVision AI logo: orange medical cross with an ECG pulse line cut through it.
  * Pure inline SVG — no external asset.
  */
-export default function Logo({ size = 40 }: { size?: number }) {
+export default function Logo({ size = 40, animated = false }: { size?: number; animated?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
       <path
@@ -19,6 +19,7 @@ export default function Logo({ size = 40 }: { size?: number }) {
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
+        {...(animated ? { pathLength: 100, className: "brand-ecg-line" } : {})}
       />
     </svg>
   );

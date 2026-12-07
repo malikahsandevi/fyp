@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 import PasswordInput from "@/components/PasswordInput";
+import Reveal from "@/components/Reveal";
 import { api } from "@/lib/api";
 import { getToken, setSession } from "@/lib/auth";
 
@@ -42,7 +43,7 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex max-w-7xl items-center justify-center px-5 py-16 lg:px-8">
-      <div className="card w-full max-w-md p-8 sm:p-10">
+      <Reveal className="card w-full max-w-md p-8 sm:p-10">
         <div className="flex flex-col items-center text-center">
           <Logo size={52} />
           <h1 className="mt-5 text-[28px] font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">Welcome back</h1>
@@ -81,7 +82,7 @@ function LoginForm() {
             Create an account
           </Link>
         </p>
-      </div>
+      </Reveal>
     </main>
   );
 }

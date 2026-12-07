@@ -1,0 +1,36 @@
+{
+  "architecture": "densenet121",
+  "checkpoint": "model.pth",
+  "input_size": [
+    224,
+    224
+  ],
+  "color_mode": "RGB",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "threshold": 0.5,
+  "class_thresholds": {
+    "Atelectasis": 0.1,
+    "Cardiomegaly": 0.65,
+    "Effusion": 0.15,
+    "Infiltration": 0.1,
+    "Mass": 0.1,
+    "Nodule": 0.1,
+    "Pneumonia": 0.49999999999999994,
+    "Pneumothorax": 0.1,
+    "Consolidation": 0.15,
+    "Edema": 0.35,
+    "Emphysema": 0.15,
+    "Fibrosis": 0.2,
+    "Pleural_Thickening": 0.35,
+    "Hernia": 0.1
+  }
+}
