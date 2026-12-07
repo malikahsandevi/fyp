@@ -82,7 +82,7 @@ Proposal documents (proposal + presentation) are in `docs/`.
 medvision-ai-final/
 ├─ model_registry/      <- MODELS (alag attach hote hain, backend code se bahar)
 │   ├─ active.json         {"active_model": "v2"}
-│   ├─ v2/ config.json + model.pth   <- ACTIVE: naya trained model, per-class thresholds
+│   ├─ v2/ config.json + model.pth   <- ACTIVE: naya trained model, global 0.5 threshold
 │   └─ v1/ config.json + model.pth   <- pehla model (rollback ke liye mehfooz)
 ├─ backend/             <- FastAPI (Python)
 │   ├─ app/inference/      adapters, model service (hot-swap), predictor, Grad-CAM
@@ -258,13 +258,18 @@ Registry mein do trained models hain, dono DenseNet-121 / 14 classes
 
 - **v2 — ACTIVE.** Group ka naya trained model (14,881 records; held-out
   test par group ki supplied evaluation: macro AUROC 0.806 — tafseel
-  `EVALUATION.md` Part 2 mein). v1 se farq: ye **per-class thresholds**
-  use karta hai jo is ke `config.json` mein validation-tuned hain
-  (Cardiomegaly 0.65, Pneumonia 0.50, baqi 0.10–0.35) — app har label ko
-  usi ki threshold par flag karti hai. Note: itni kam thresholds ki wajah
-  se v2 aam tor par v1 se zyada findings flag karta hai; EVALUATION.md
-  Part 2(b) mein Commons sanity set par is ka asar numbers ke sath likha
-  hai (normals par bhi flags aye hain) — demo se pehle parh lein.
+  `EVALUATION.md` Part 2 mein). Threshold: **single global 0.5** — v1 ki
+  tarah (owner decision, 2026-12-08). Ye model asal mein validation-tuned
+  **per-class thresholds** ke sath aya tha (Cardiomegaly 0.65, Pneumonia
+  0.50, baqi 0.10–0.35), lekin un kam thresholds par v2 bohat zyada
+  findings flag karta tha — Commons sanity set par 4 mein se 0 normal
+  studies saaf rahi theen (EVALUATION.md Part 2(b)). Is liye shipped
+  config ab global 0.5 hai; tuned thresholds aur un ke metrics
+  EVALUATION.md mein record ke tor par mehfooz hain, aur Part 2(c) mein
+  0.5 par wahi sanity check dobara chalaya gaya hai (false positives
+  49 → 17; normals 1/4 saaf — Hernia ke raw scores normal images par bhi
+  0.79–1.00 ate hain, is liye wo 0.5 par bhi flag hota hai) — demo se
+  pehle parh lein.
 - **v1 — retained.** Pehla model, single 0.5 threshold. **Rollback:** Models
   & Knowledge page par v1 ko `Activate` kar dein (ya
   `model_registry/active.json` mein `"active_model": "v1"` likh kar

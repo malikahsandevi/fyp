@@ -1,12 +1,15 @@
-"""Per-class decision thresholds (model v2 ships validation-tuned
-class_thresholds in its config.json; v1 ships none and uses the global 0.5).
+"""Per-class decision thresholds (a model's config.json MAY ship
+validation-tuned class_thresholds; predict() must then flag each label
+against its own threshold. Neither shipped model currently does: v1 ships
+none, and v2's tuned thresholds were replaced by the single global 0.5 on
+2026-12-08 by the project owner's decision — see EVALUATION.md Part 2).
 
 predict() must flag each label against ITS OWN threshold when the active
 model's config provides one, fall back to the config's global threshold
 otherwise, and let an explicit override win over both. A second test pins
-the shipped v2 registry: every threshold key must be one of the
-checkpoint's class_names (a typo'd key would silently never fire), and the
-thresholds reported by predict() must be the config's values.
+the shipped v2 registry to that decision: no per-class thresholds, every
+reported threshold is the global 0.5, and the canonical sample flags only
+Cardiomegaly (Fibrosis at 0.4041 no longer crosses).
 """
 from pathlib import Path
 
@@ -55,18 +58,20 @@ def test_threshold_override_beats_per_class():
     assert all(p["threshold"] == 0.9 and p["flagged"] is False for p in out["predictions"])
 
 
-def test_shipped_v2_thresholds_match_checkpoint_labels():
+def test_shipped_v2_uses_global_threshold():
     service = ModelService(ROOT / "model_registry")
     bundle = service.load("v2")
-    thresholds = bundle["config"].get("class_thresholds", {})
-    assert thresholds, "v2 must ship per-class thresholds"
-    assert set(thresholds) <= set(bundle["class_names"])
+    # Owner decision 2026-12-08: v2 ships NO per-class thresholds; the
+    # config's global threshold (0.5) applies to every class.
+    assert not bundle["config"].get("class_thresholds"), "v2 must not ship per-class thresholds"
+    assert bundle["config"].get("threshold", 0.5) == 0.5
     with Image.open(ROOT / "backend" / "tests" / "sample_xray.png") as im:
         out = predict(bundle, im.copy())
     by_label = {p["label"]: p for p in out["predictions"]}
-    for label, value in thresholds.items():
-        assert by_label[label]["threshold"] == float(value)
-    # The canonical sample is a strong cardiomegaly case: it must clear even
-    # v2's raised 0.65 threshold for that class.
-    assert by_label["Cardiomegaly"]["threshold"] == 0.65
+    assert all(p["threshold"] == 0.5 for p in out["predictions"])
+    # Canonical sample under the global 0.5: only the strong Cardiomegaly
+    # score (0.9863) flags; Fibrosis (0.4041), which the old tuned 0.20
+    # threshold used to flag, no longer does.
     assert by_label["Cardiomegaly"]["flagged"] is True
+    assert by_label["Fibrosis"]["flagged"] is False
+    assert [p["label"] for p in out["predictions"] if p["flagged"]] == ["Cardiomegaly"]

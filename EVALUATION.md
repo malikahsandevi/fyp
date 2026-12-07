@@ -15,10 +15,13 @@ ChestX-ray14 test split, and it must not be quoted as one.
   group's newly trained DenseNet-121, now the active model): (a) the
   held-out test-set evaluation **supplied by the group with the model**,
   reported verbatim and attributed — it was not re-run here because their
-  test set is not in this package; and (b) the same 16-image Commons sanity
-  check run on v2 (raw scores in
-  `backend/evaluation/results_commons20_v2.json`), so the two models can be
-  compared on identical inputs.
+  test set is not in this package; (b) the same 16-image Commons sanity
+  check run on v2 under the per-class thresholds it originally shipped
+  with (raw scores in `backend/evaluation/results_commons20_v2.json`), so
+  the two models can be compared on identical inputs; and (c) the same
+  sanity check again after the 2026-12-08 threshold decision replaced
+  those with a single global 0.5 (raw scores in
+  `backend/evaluation/results_commons20_v2_global05.json`).
 
 ## Dataset
 
@@ -116,10 +119,26 @@ class order as v1 — verified identical in both checkpoints). It was trained
 on **14,881 selected records** (positive-label instances balanced to 1,500
 per disease, including augmentation), with 2,528 validation and **2,657 test
 records** after cleaning; unknown labels (−1) were masked in training and
-evaluation. Unlike v1's single 0.5 threshold, v2 ships **per-class
-thresholds tuned on its validation set** (e.g. Cardiomegaly 0.65,
-Pneumonia 0.50, most others 0.10–0.35), and the app applies them exactly as
-shipped.
+evaluation. Unlike v1's single 0.5 threshold, v2 originally shipped
+**per-class thresholds tuned on its validation set** (e.g. Cardiomegaly
+0.65, Pneumonia 0.50, most others 0.10–0.35), and the app applied them
+exactly as shipped until the decision below.
+
+**Threshold decision (2026-12-08).** By the project owner's decision, the
+shipped v2 configuration (`model_registry/v2/config.json`) now uses a
+**single global threshold of 0.5 for all 14 classes** — `class_thresholds`
+is intentionally empty, the same decision rule as v1. The weights are
+unchanged; this is a configuration change only. The tuned thresholds it
+replaces are preserved here as the record: Atelectasis 0.10,
+Cardiomegaly 0.65, Effusion 0.15, Infiltration 0.10, Mass 0.10,
+Nodule 0.10, Pneumonia 0.50, Pneumothorax 0.10, Consolidation 0.15,
+Edema 0.35, Emphysema 0.15, Fibrosis 0.20, Pleural_Thickening 0.35,
+Hernia 0.10. Section (a)'s supplied table therefore now reads in the
+opposite order of use: the **fixed-0.5 column (P/R/F1/accuracy
+0.686/0.275/0.344/0.879) describes the shipped rule** on the group's own
+test split, and the tuned column is history. Section (b) keeps the sanity
+check as measured under the tuned thresholds; section (c) re-runs it
+under the shipped 0.5 rule.
 
 ## (a) Supplied held-out test-set evaluation (group's own report)
 
@@ -159,9 +178,11 @@ group's own caveat, kept from their handoff: the v1 and v2 test sets
 differ, so **no v1-vs-v2 superiority claim** is made from these tables;
 threshold tuning deliberately trades precision for fewer missed positives.
 
-## (b) The same 16-image Commons sanity check, run on v2
+## (b) The same 16-image Commons sanity check, run on v2 (tuned thresholds)
 
-Same images, same harness (`evaluate.py`), v2's per-class thresholds:
+Same images, same harness (`evaluate.py`), v2's per-class thresholds as
+originally shipped (superseded on 2026-12-08 — see (c) for the shipped
+configuration):
 
 | Label | Positives | AUC | Accuracy | Precision | Recall | Specificity | F1 |
 |---|---|---|---|---|---|---|---|
@@ -199,18 +220,71 @@ images too. Score *ranking* (AUC) improved; score *calibration* on foreign
 images did not transfer. Anyone demoing v2 should expect more flagged
 findings per study than v1 produced, and the flagged list on an unfamiliar
 image should be treated with corresponding caution. This is a property of
-the shipped model + thresholds, reported as measured — nothing was
-re-tuned or hidden.
+the model + its tuned thresholds, reported as measured — nothing was
+re-tuned or hidden. (It is also what motivated the 2026-12-08 decision to
+ship the global 0.5 rule instead; (c) shows how much of it that fixes.)
+
+## (c) The same sanity check under the shipped global 0.5 threshold (2026-12-08)
+
+Same images, same harness, same weights — only the decision rule changed:
+every class is now flagged at 0.5 (raw scores in
+`backend/evaluation/results_commons20_v2_global05.json`):
+
+| Label | Positives | AUC | Accuracy | Precision | Recall | Specificity | F1 |
+|---|---|---|---|---|---|---|---|
+| Atelectasis | 1 | 0.200 | 0.875 | 0.000 | 0.000 | 0.933 | 0.000 |
+| Cardiomegaly | 2 | 0.929 | 0.875 | 0.500 | 1.000 | 0.857 | 0.667 |
+| Effusion | 2 | 0.929 | 0.938 | 0.667 | 1.000 | 0.929 | 0.800 |
+| Infiltration | 0 | – | 1.000 | – | – | 1.000 | – |
+| Mass | 0 | – | 0.875 | 0.000 | – | 0.875 | – |
+| Nodule | 0 | – | 1.000 | – | – | 1.000 | – |
+| Pneumonia | 2 | 0.893 | 0.875 | – | 0.000 | 1.000 | – |
+| Pneumothorax | 2 | 0.786 | 0.875 | – | 0.000 | 1.000 | – |
+| Consolidation | 0 | – | 1.000 | – | – | 1.000 | – |
+| Edema | 1 | 1.000 | 0.938 | – | 0.000 | 1.000 | – |
+| Emphysema | 1 | 1.000 | 0.938 | – | 0.000 | 1.000 | – |
+| Fibrosis | 0 | – | 0.938 | 0.000 | – | 0.938 | – |
+| Pleural_Thickening | 0 | – | 0.938 | 0.000 | – | 0.938 | – |
+| Hernia | 1 | 1.000 | 0.438 | 0.100 | 1.000 | 0.400 | 0.182 |
+
+- **Micro-averaged:** precision 0.227, recall 0.417, F1 0.294 — against
+  the tuned thresholds' 0.109 / 0.500 / 0.179. Total false positives fell
+  from **49 to 17**; one true positive was lost (6 → 5).
+- **Macro-averaged** over the 4 labels with defined precision/recall/F1
+  at 0.5 (Atelectasis, Cardiomegaly, Effusion, Hernia): precision 0.317,
+  recall 0.750, F1 0.412. The tuned run's macro covered 6 labels
+  (0.350 / 0.800 / 0.457); the label sets differ, so the micro row above
+  is the cleaner comparison.
+- **Mean per-label AUC: 0.842 — unchanged**, as it must be: AUC measures
+  score ranking and does not depend on the threshold.
+- **Study level:** titled condition top-scored in **4 of 12** abnormal
+  images (unchanged); **1 of 4 normal images clean** (tuned: 0 of 4).
+
+**What the 0.5 rule does and does not fix.** It removes most of the
+over-flagging: Mass and Fibrosis no longer fire across the set, and the
+false-positive count drops by almost two-thirds. It does **not** make the
+normal studies clean — Hernia's raw scores on three of the four normal
+images are 0.998, 0.787 and 0.917, above any 0.5 cut, so those three
+still flag Hernia alone. That residue is a property of the model's scores
+on out-of-distribution images, not of the threshold choice; no threshold
+at or below 0.5 can remove it, and raising the global cut above ~0.92 to
+suppress it would also silence real findings. On the in-distribution
+side, the bundled sample and the cardiomegaly case now flag exactly the
+one strong finding each (next section).
 
 ## Bundled sample X-ray — v2 (backend/tests/sample_xray.png)
 
-| Model | Top scores | Flagged (per-class thresholds) |
+| Model | Top scores | Flagged |
 |---|---|---|
-| v2 (active) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
+| v2, tuned thresholds (as originally shipped) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
+| v2, global 0.5 (shipped since 2026-12-08) | same scores | **Cardiomegaly only** |
 
-For comparison, on `05-cardiomegaly.jpg` v2 flags Cardiomegaly 98.93 %,
-Hernia 33.27 % and Fibrosis 28.96 %; on `01-normal.jpg` it flags five
-labels (Hernia 99.79 % among them) where v1 flagged none.
+For comparison, on `05-cardiomegaly.jpg` v2 scores Cardiomegaly 98.93 %,
+Hernia 33.27 % and Fibrosis 28.96 % — all three flagged under the tuned
+thresholds, **Cardiomegaly only** under the shipped 0.5 rule. On
+`01-normal.jpg` the tuned thresholds flagged five labels (Hernia 99.79 %
+among them) where v1 flagged none; under 0.5 it still flags **Hernia
+alone** (99.79 % ≥ 0.5) — see (c).
 
 ## Limits — read before quoting any number above
 
@@ -245,9 +319,13 @@ labels (Hernia 99.79 % among them) where v1 flagged none.
 ```bash
 cd backend
 # evaluates whichever model version is ACTIVE (model_registry/active.json;
-# v2 since 2026-12-07 — activate v1 first to reproduce the Part 1 numbers)
+# v2 since 2026-12-07 — activate v1 first to reproduce the Part 1 numbers).
+# With v2's current config (global 0.5) this reproduces Part 2(c):
 python -m evaluation.evaluate --dataset commons20 \
-    --images /path/to/chest-xrays --out evaluation/results_commons20_v2.json
+    --images /path/to/chest-xrays --out evaluation/results_commons20_v2_global05.json
+# (results_commons20_v2.json, Part 2(b), was produced under v2's original
+# tuned thresholds — restore them in v2/config.json from the record in
+# Part 2's decision note to reproduce it.)
 # comparison run (v1, enhanced pipeline):
 PREPROCESS_ENHANCE=true python -m evaluation.evaluate --dataset commons20 \
     --images /path/to/chest-xrays --out evaluation/results_commons20_enhanced.json
