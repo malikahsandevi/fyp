@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 /**
@@ -10,17 +10,22 @@ import { ChevronDown } from "lucide-react";
  * instead of the browser's default disclosure marker.
  * Open state matches the old details styling: white card + soft shadow;
  * closed state keeps the grey resting surface.
+ *
+ * Controlled: the parent owns the open state so the evidence list behaves
+ * as an FAQ accordion — opening one finding's sources closes the others;
+ * only one is ever open at a time.
  */
 export default function EvidenceDisclosure({
   title,
-  defaultOpen = false,
+  open,
+  onToggle,
   children,
 }: {
   title: ReactNode;
-  defaultOpen?: boolean;
+  open: boolean;
+  onToggle: () => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
   return (
@@ -33,7 +38,7 @@ export default function EvidenceDisclosure({
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={onToggle}
         className="flex w-full items-center justify-between gap-3 text-left text-sm font-bold text-[#111827] dark:text-[#F3F4F6]"
       >
         <span>{title}</span>

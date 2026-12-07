@@ -365,7 +365,7 @@ export async function downloadReport(entry: ReportSource): Promise<void> {
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(7.2);
         pdf.setTextColor(156, 163, 175);
-        const discLines = pdf.splitTextToSize(FOOTER_DISCLAIMER, 150) as string[];
+        const discLines = pdf.splitTextToSize(FOOTER_DISCLAIMER, 190) as string[];
         pdf.text(discLines, 10, 281, { lineHeightFactor: 1.35 });
         pdf.setFont("helvetica", "bold");
         pdf.setTextColor(107, 114, 128);

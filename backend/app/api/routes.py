@@ -144,6 +144,31 @@ def me(current_user: dict = Depends(auth_mod.require_user)):
     return auth_mod.public_user(current_user)
 
 
+class UpdateProfileBody(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class ChangePasswordBody(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.patch("/api/v1/auth/me")
+async def update_me(body: UpdateProfileBody, current_user: dict = Depends(auth_mod.require_user)):
+    if not body.name.strip():
+        raise HTTPException(400, "Name is required")
+    user = await run_in_threadpool(auth_mod.update_user_name, current_user, body.name)
+    return auth_mod.public_user(user)
+
+
+@router.post("/api/v1/auth/change-password")
+async def change_password(body: ChangePasswordBody, current_user: dict = Depends(auth_mod.require_user)):
+    if len(body.new_password) < 8:
+        raise HTTPException(400, "New password must be at least 8 characters")
+    await run_in_threadpool(auth_mod.change_user_password, current_user, body.current_password, body.new_password)
+    return {"changed": True}
+
+
 # ---- history (MongoDB, owner-only) -------------------------------------------
 def _require_db():
     db = get_db()
@@ -225,6 +250,24 @@ def history_stats(current_user: dict = Depends(auth_mod.require_user)):
 def history_get(analysis_id: str, current_user: dict = Depends(auth_mod.require_user)):
     db = _require_db()
     return _history_full(_owned_analysis(db, analysis_id, current_user))
+
+
+@router.get("/api/v1/history/{analysis_id}/thumbnail")
+def history_thumbnail(analysis_id: str, current_user: dict = Depends(auth_mod.require_user)):
+    """The X-ray originally uploaded for this analysis (the stored report
+    image: JPEG, ≤1024 px), used as the history-row thumbnail. Records
+    saved before image persistence have no stored image → 404, and the
+    UI falls back to its placeholder."""
+    db = _require_db()
+    doc = _owned_analysis(db, analysis_id, current_user)
+    original = (doc.get("images") or {}).get("original")
+    if not original:
+        raise HTTPException(404, "No stored image for this analysis")
+    try:
+        data = base64.b64decode(original)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(404, "Stored image is unreadable") from exc
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.delete("/api/v1/history/{analysis_id}")

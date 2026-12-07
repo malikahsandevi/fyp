@@ -102,7 +102,7 @@ export default function UploadZone({ compact = false }: { compact?: boolean }) {
           <span className="mt-5 flex flex-col items-center gap-2.5" role="status" aria-label="Analyzing your X-ray">
             <Logo size={46} animated />
             <span className="text-sm font-semibold text-[#EA580C] dark:text-[#FB923C]">
-              Running DenseNet-121 inference — writing your report…
+              Running DenseNet-121 — writing your report…
             </span>
             <span className="block h-1 w-40 overflow-hidden rounded-full bg-[#FFEDD5] dark:bg-white/10" aria-hidden="true">
               <span className="brand-bar-fill block h-full w-1/3 rounded-full bg-[#F97316]" />

@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { LogoLockup } from "./Logo";
-import { clearSession, getStoredUser, getToken, type AuthUser } from "@/lib/auth";
+import { clearSession, getStoredUser, getToken, SESSION_EVENT, type AuthUser } from "@/lib/auth";
 
 const nav = [
   { label: "Home", href: "/" },
   { label: "Features", href: "/#features" },
+  { label: "Analyze", href: "/analyze" },
   { label: "About", href: "/#about" },
   { label: "History", href: "/history" },
   { label: "Contact", href: "/#contact" },
@@ -89,8 +90,18 @@ export default function Header() {
     setActiveSection(id);
   }, []);
 
+  // The chip mirrors the stored session: refreshed on navigation, on
+  // cross-tab storage changes, and whenever the session itself changes
+  // (sign-in/out, or a profile edit renaming the user).
   useEffect(() => {
-    setUser(getToken() ? getStoredUser() : null);
+    const sync = () => setUser(getToken() ? getStoredUser() : null);
+    sync();
+    window.addEventListener(SESSION_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(SESSION_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, [pathname]);
 
   // Hash-driven activation: landing directly on /#features, and browser
@@ -171,7 +182,7 @@ export default function Header() {
         <Link href="/" aria-label="MedVision AI home" className="shrink-0">
           <LogoLockup />
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Primary">
           {nav.map((item) => {
             const active = isActive(item);
             return (
@@ -207,9 +218,10 @@ export default function Header() {
               <button
                 type="button"
                 onClick={logout}
-                className="flex items-center gap-2 rounded-full bg-[#0F1E33] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(15,30,51,0.8)] transition hover:-translate-y-px hover:bg-[#1B3355]"
+                aria-label="Logout"
+                className="flex items-center gap-2 rounded-full bg-[#0F1E33] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(15,30,51,0.8)] transition hover:-translate-y-px hover:bg-[#1B3355] sm:px-5"
               >
-                <LogOut size={15} /> Logout
+                <LogOut size={15} /> <span className="hidden sm:inline">Logout</span>
               </button>
             </>
           ) : (
@@ -223,7 +235,7 @@ export default function Header() {
         </div>
       </div>
       {/* Mobile top nav row (still top navigation — no sidebar) */}
-      <nav className="flex items-center gap-1 overflow-x-auto border-t border-[#F3F4F6] dark:border-[#26334E] px-4 py-2 lg:hidden" aria-label="Primary mobile">
+      <nav className="flex items-center gap-1 overflow-x-auto border-t border-[#F3F4F6] dark:border-[#26334E] px-4 py-2 xl:hidden" aria-label="Primary mobile">
         {nav.map((item) => (
           <Link
             key={item.label}

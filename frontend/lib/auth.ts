@@ -14,6 +14,19 @@ export type AuthUser = {
 const TOKEN_KEY = "medvision-token-v1";
 const USER_KEY = "medvision-user-v1";
 
+/** Fired on window whenever the stored session changes (sign-in, sign-out,
+ *  profile edit) so mounted components — the Header account chip above
+ *  all — can refresh without a page reload. */
+export const SESSION_EVENT = "medvision:session";
+
+function notifySessionChanged() {
+  try {
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  } catch {
+    /* non-browser context — nothing to notify */
+  }
+}
+
 export function getToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -38,6 +51,7 @@ export function setSession(token: string, user: AuthUser) {
   } catch {
     /* storage unavailable — session simply will not persist */
   }
+  notifySessionChanged();
 }
 
 export function clearSession() {
@@ -47,6 +61,18 @@ export function clearSession() {
   } catch {
     /* ignore */
   }
+  notifySessionChanged();
+}
+
+/** Replace the stored user after a profile edit (e.g. a name change) and
+ *  let the UI refresh itself from the new value. */
+export function updateStoredUser(user: AuthUser) {
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    /* ignore */
+  }
+  notifySessionChanged();
 }
 
 export function isLoggedIn(): boolean {

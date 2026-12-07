@@ -97,10 +97,10 @@ function Field({ k, v }: { k: string; v: string }) {
 /** Summary-strip chip — mirrors ReportDocument's Chip. */
 function Chip({ k, red, children }: { k: string; red?: boolean; children: ReactNode }) {
   return (
-    <div className="min-w-0 flex-1 rounded-[9px] border border-[#E5E7EB] bg-white px-[13px] py-2 dark:border-[#26334E] dark:bg-[#14213D]">
+    <div className="min-w-[150px] flex-1 rounded-[9px] border border-[#E5E7EB] bg-white px-[13px] py-2 dark:border-[#26334E] dark:bg-[#14213D]">
       <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF] dark:text-[#94A3B8]">{k}</div>
       <div
-        className={`mt-[3px] whitespace-nowrap text-sm font-extrabold leading-[1.15] ${red ? "text-[#EA580C] dark:text-[#FB923C]" : "rpt-navy"}`}
+        className={`mt-[3px] text-sm font-extrabold leading-[1.15] [overflow-wrap:break-word] ${red ? "text-[#EA580C] dark:text-[#FB923C]" : "rpt-navy"}`}
       >
         {children}
       </div>
@@ -151,9 +151,12 @@ function ResultContent() {
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [selected, setSelected] = useState("");
+  // Retrieved-evidence accordion: the label of the one open finding, or
+  // null when all are closed (opening one closes any other).
+  const [openFinding, setOpenFinding] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   // Live Grad-CAM for the selected class (only when the in-session file is
-  // available — same fetch pattern the old Viewer component used).
+  // available; history views fall back to the stored heatmap).
   const [heatUrl, setHeatUrl] = useState<string | null>(null);
   const [heatState, setHeatState] = useState<"idle" | "loading" | "error">("idle");
   const [heatError, setHeatError] = useState("");
@@ -180,6 +183,9 @@ function ResultContent() {
       setEntry(found);
       if (found) {
         setSelected(found.result.predictions[0]?.label ?? "");
+        // A single finding's evidence starts open (as before); with
+        // several findings the accordion starts fully closed.
+        setOpenFinding(found.result.findings.length === 1 ? found.result.findings[0].label : null);
         const lastFile = getLastFile();
         if (lastFile && lastFile.name === found.fileName) {
           setFile(lastFile);
@@ -253,7 +259,7 @@ function ResultContent() {
               ? `This analysis could not be loaded (${loadError}). It may have been deleted, or the history database is unavailable.`
               : "No analysis yet — upload a chest X-ray to get started. Your result from the MedVision AI model will appear here."}
           </p>
-          <Link href="/#try" className="btn-primary mt-8">
+          <Link href="/analyze" className="btn-primary mt-8">
             <CloudUpload size={17} /> Upload X-Ray
           </Link>
         </div>
@@ -307,19 +313,19 @@ function ResultContent() {
       {/* ── Report document ─────────────────────────────────────────── */}
       <div>
         {/* HEADER — mirrors the report document's header card */}
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 dark:border-[#26334E] dark:bg-[#14213D]">
+        <div className="flex flex-col gap-3 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 dark:border-[#26334E] dark:bg-[#14213D] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3">
             <span className="flex flex-none">
               <Logo size={34} />
             </span>
             <div>
-              <div className="rpt-navy text-lg font-extrabold leading-[1.05]">
+              <h1 className="rpt-navy text-lg font-extrabold leading-[1.05]">
                 MedVision <span className="text-[#F97316]">AI</span>
-              </div>
+              </h1>
               <div className="mt-[3px] text-xs font-semibold text-[#6B7280] dark:text-[#94A3B8]">Chest X-Ray Analysis Report</div>
             </div>
           </div>
-          <div className="rpt-navy text-right text-[11px] leading-[1.5]">
+          <div className="rpt-navy text-[11px] leading-[1.5] sm:text-right">
             <div className="text-[13px] font-extrabold">Report ID: {reportIdFor(entry.createdAt, analysisId)}</div>
             <div>
               <span className="font-semibold">Date:</span> <b>{longDate(entry.createdAt)}</b>
@@ -479,7 +485,8 @@ function ResultContent() {
         {/* SECTION 3 — PATIENT REPORT */}
         <Section num="3" title="Patient Report" tag="Findings Summary">
           {flagged.length > 0 ? (
-            <div>
+            <div className="overflow-x-auto">
+              <div className="min-w-[440px]">
               <div
                 className="rpt-navy-bg flex rounded-t-[7px] text-[11px] font-bold uppercase leading-[1.5] tracking-[0.08em] text-white"
               >
@@ -507,6 +514,7 @@ function ResultContent() {
                   <span className="w-[23%] px-3 py-1.5">{(p.threshold * 100).toFixed(0)}%</span>
                 </button>
               ))}
+              </div>
             </div>
           ) : (
             <p className="py-0.5 pb-1 text-[12.5px] text-[#374151] dark:text-[#CBD3E1]">
@@ -555,7 +563,8 @@ function ResultContent() {
                 {result.findings.map((f) => (
                   <EvidenceDisclosure
                     key={f.label}
-                    defaultOpen={result.findings.length === 1}
+                    open={openFinding === f.label}
+                    onToggle={() => setOpenFinding((cur) => (cur === f.label ? null : f.label))}
                     title={
                       <>
                         {humanize(f.label)}{" "}
@@ -590,7 +599,7 @@ function ResultContent() {
         </Section>
 
         {/* Document footer line — mirrors the PDF's stamped footer */}
-        <p className="mt-4 max-w-[560px] text-[10.5px] leading-[1.5] text-[#9CA3AF] dark:text-[#71809C]">{REPORT_DISCLAIMER}</p>
+        <p className="mt-4 text-[10.5px] leading-[1.5] text-[#9CA3AF] dark:text-[#71809C]">{REPORT_DISCLAIMER}</p>
         <p className="mt-1.5 text-[10.5px] font-bold text-[#6B7280] dark:text-[#94A3B8]">Generated by MedVision AI — Smart Chest X-Ray Analysis</p>
       </div>
 
@@ -618,7 +627,7 @@ function ResultContent() {
           {downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
           {downloading ? "Preparing PDF…" : "Download Report"}
         </button>
-        <Link href="/#try" className="btn-outline btn-lg">
+        <Link href="/analyze" className="btn-outline btn-lg">
           <RotateCcw size={19} /> Analyze Another Image
         </Link>
       </div>

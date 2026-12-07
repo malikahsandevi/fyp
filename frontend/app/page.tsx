@@ -131,7 +131,7 @@ export default function Home() {
                 </span>
               </div>
               <div className="glass-chip float-slower absolute -bottom-5 right-3 rotate-1">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F1E33] text-white">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F97316] text-white">
                   <ScanSearch size={19} />
                 </span>
                 <span>

@@ -5,6 +5,7 @@ import { LogoLockup } from "./Logo";
 const links = [
   { label: "Home", href: "/" },
   { label: "Features", href: "/#features" },
+  { label: "Analyze", href: "/analyze" },
   { label: "About", href: "/#about" },
   { label: "History", href: "/history" },
   { label: "Contact", href: "/#contact" },

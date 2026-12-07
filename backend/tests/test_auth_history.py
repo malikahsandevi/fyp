@@ -150,6 +150,85 @@ def test_stored_document_is_single_copy(client, fake_db, xray):
     assert doc["result"]["model_version"] == r.json()["model_version"]
 
 
+def test_update_profile_name(client, fake_db):
+    token = _register(client).json()["access_token"]
+    r = client.patch("/api/v1/auth/me", json={"name": "Ahsan A."}, headers=_headers(token))
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Ahsan A."
+    assert r.json()["email"] == REGISTER["email"]  # email is the identifier — untouched
+
+    me = client.get("/api/v1/auth/me", headers=_headers(token))
+    assert me.json()["name"] == "Ahsan A."
+
+    # Blank names are rejected; unauthenticated calls are rejected.
+    assert client.patch("/api/v1/auth/me", json={"name": "   "}, headers=_headers(token)).status_code == 400
+    assert client.patch("/api/v1/auth/me", json={"name": "Nobody"}).status_code == 401
+
+
+def test_change_password_flow(client, fake_db):
+    token = _register(client).json()["access_token"]
+    url = "/api/v1/auth/change-password"
+
+    # Wrong current password, too-short new password, and same-as-current
+    # are all rejected without changing anything.
+    r = client.post(url, json={"current_password": "not-the-password", "new_password": "newpassword456"}, headers=_headers(token))
+    assert r.status_code == 400 and "Current password is incorrect" in r.json()["detail"]
+    assert client.post(url, json={"current_password": REGISTER["password"], "new_password": "short"}, headers=_headers(token)).status_code == 400
+    assert client.post(url, json={"current_password": REGISTER["password"], "new_password": REGISTER["password"]}, headers=_headers(token)).status_code == 400
+    assert client.post(url, json={"current_password": REGISTER["password"], "new_password": "newpassword456"}).status_code == 401
+
+    r = client.post(url, json={"current_password": REGISTER["password"], "new_password": "newpassword456"}, headers=_headers(token))
+    assert r.status_code == 200 and r.json()["changed"] is True
+
+    # Old password no longer logs in; the new one does.
+    assert client.post("/api/v1/auth/login", json={"email": REGISTER["email"], "password": REGISTER["password"]}).status_code == 401
+    assert client.post("/api/v1/auth/login", json={"email": REGISTER["email"], "password": "newpassword456"}).status_code == 200
+
+
+def test_history_thumbnail_serves_uploaded_image(client, fake_db, xray):
+    token_a = _register(client).json()["access_token"]
+    token_b = _register(client, {"name": "Other User", "email": "other@example.com", "password": "password123"}).json()["access_token"]
+    r = client.post("/api/v1/analyze", files={"file": ("sample_xray.png", xray, "image/png")}, headers=_headers(token_a))
+    assert r.status_code == 200, r.text
+    analysis_id = r.json()["analysis_id"]
+
+    thumb = client.get(f"/api/v1/history/{analysis_id}/thumbnail", headers=_headers(token_a))
+    assert thumb.status_code == 200
+    assert thumb.headers["content-type"] == "image/jpeg"
+    assert thumb.content[:3] == b"\xff\xd8\xff"  # the stored original upload, as JPEG
+
+    # Owner-only, and unknown ids 404.
+    assert client.get(f"/api/v1/history/{analysis_id}/thumbnail", headers=_headers(token_b)).status_code == 404
+    assert client.get("/api/v1/history/656565656565656565656565/thumbnail", headers=_headers(token_a)).status_code == 404
+    assert client.get(f"/api/v1/history/{analysis_id}/thumbnail").status_code == 401
+
+
+def test_history_thumbnail_missing_for_legacy_record(client, fake_db):
+    """Records saved before image persistence (images=None) have no
+    thumbnail — the endpoint 404s so the UI uses its placeholder."""
+    from datetime import datetime, timezone
+
+    from bson import ObjectId
+
+    from app.config import settings
+
+    reg = _register(client).json()
+    token, uid = reg["access_token"], reg["user"]["id"]
+    oid = ObjectId()
+    fake_db[settings.mongodb_db].analyses.insert_one(
+        {
+            "_id": oid,
+            "user_id": uid,
+            "file_name": "legacy.png",
+            "image": {"width": 10, "height": 10, "format": "PNG"},
+            "result": {"predictions": []},
+            "images": None,
+            "created_at": datetime.now(timezone.utc),
+        }
+    )
+    assert client.get(f"/api/v1/history/{oid}/thumbnail", headers=_headers(token)).status_code == 404
+
+
 def test_history_db_down_returns_503(client, fake_db, monkeypatch):
     """With a valid token but the DB gone, history answers a clear 503."""
     import app.api.routes as routes

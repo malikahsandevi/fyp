@@ -17,6 +17,38 @@ import { downloadReport } from "@/lib/report";
 type Filter = "All Results" | "Normal" | "Abnormal";
 const PAGE_SIZE = 8;
 
+/** Row thumbnail: the X-ray the user actually uploaded for this analysis
+ *  (served by the backend from the stored record image). Records saved
+ *  before image persistence have none — those keep the placeholder. */
+function HistoryThumb({ id, fileName }: { id: string; fileName: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let url: string | null = null;
+    api.historyThumbnail(id).then((u) => {
+      if (!alive) {
+        if (u) URL.revokeObjectURL(u);
+        return;
+      }
+      url = u;
+      setSrc(u);
+    });
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id]);
+  if (!src) return <XrayVisual small className="h-[86px] w-[104px] shrink-0 rounded-2xl" />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={`Chest X-ray uploaded for ${fileName}`}
+      className="h-[86px] w-[104px] shrink-0 rounded-2xl object-cover ring-1 ring-[#E5E7EB] dark:ring-[#26334E]"
+    />
+  );
+}
+
 export default function HistoryPage() {
   const router = useRouter();
   const [records, setRecords] = useState<HistorySummary[]>([]);
@@ -127,7 +159,7 @@ export default function HistoryPage() {
                 const top = r.top_prediction;
                 return (
                   <Reveal key={r.id} delay={Math.min(idx * 0.06, 0.3)} className="card card-hover flex flex-wrap items-center gap-5 p-5 sm:p-6">
-                    <XrayVisual small className="h-[86px] w-[104px] shrink-0 rounded-2xl" />
+                    <HistoryThumb id={r.id} fileName={r.file_name} />
                     <div className="min-w-[190px]">
                       <p className="font-extrabold text-[#111827] dark:text-[#F3F4F6]">{r.file_name}</p>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#94A3B8]">
@@ -182,7 +214,7 @@ export default function HistoryPage() {
                       : `No ${filter.toLowerCase()} results yet.`}
                   </p>
                   {records.length === 0 && (
-                    <Link href="/#try" className="btn-primary mt-6">
+                    <Link href="/analyze" className="btn-primary mt-6">
                       <CloudUpload size={16} /> Upload X-Ray
                     </Link>
                   )}

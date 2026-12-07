@@ -87,6 +87,38 @@ def register_user(name: str, email: str, password: str) -> dict:
     return doc
 
 
+def update_user_name(user: dict, name: str) -> dict:
+    """Update the display name; returns the refreshed user document."""
+    db = get_db()
+    if db is None:
+        raise HTTPException(503, DB_UNAVAILABLE)
+    try:
+        db.users.update_one({"_id": user["_id"]}, {"$set": {"name": name.strip()}})
+        fresh = db.users.find_one({"_id": user["_id"]})
+    except PyMongoError as exc:
+        log.warning("Profile update failed: %s", exc)
+        raise HTTPException(503, DB_UNAVAILABLE) from exc
+    if fresh is None:
+        raise HTTPException(401, "Account no longer exists — please log in again")
+    return fresh
+
+
+def change_user_password(user: dict, current_password: str, new_password: str) -> None:
+    """Verify the current password (bcrypt) before storing the new hash."""
+    if not verify_password(current_password, user.get("password_hash", "")):
+        raise HTTPException(400, "Current password is incorrect")
+    if verify_password(new_password, user.get("password_hash", "")):
+        raise HTTPException(400, "New password must be different from the current password")
+    db = get_db()
+    if db is None:
+        raise HTTPException(503, DB_UNAVAILABLE)
+    try:
+        db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": hash_password(new_password)}})
+    except PyMongoError as exc:
+        log.warning("Password change failed: %s", exc)
+        raise HTTPException(503, DB_UNAVAILABLE) from exc
+
+
 def authenticate_user(email: str, password: str) -> dict:
     db = get_db()
     if db is None:

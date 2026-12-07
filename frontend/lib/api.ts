@@ -111,10 +111,33 @@ export const api = {
   login: (email: string, password: string) =>
     request<AuthResponse>("/api/v1/auth/login", { method: "POST", ...jsonBody({ email, password }) }),
   me: () => request<AuthUser>("/api/v1/auth/me"),
+  updateProfile: (name: string) => request<AuthUser>("/api/v1/auth/me", { method: "PATCH", ...jsonBody({ name }) }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ changed: boolean }>("/api/v1/auth/change-password", {
+      method: "POST",
+      ...jsonBody({ current_password: currentPassword, new_password: newPassword }),
+    }),
   historyList: (limit = 200, offset = 0) => request<HistoryList>(`/api/v1/history?limit=${limit}&offset=${offset}`),
   historyGet: (id: string) => request<HistoryRecord>(`/api/v1/history/${encodeURIComponent(id)}`),
   historyDelete: (id: string) => request<{ deleted: boolean; id: string }>(`/api/v1/history/${encodeURIComponent(id)}`, { method: "DELETE" }),
   historyStats: () => request<HistoryStats>("/api/v1/history/stats"),
+  /** The originally uploaded X-ray for a history row, as an object URL.
+   *  Returns null when the record has no stored image (legacy records) —
+   *  the UI then falls back to its placeholder visual. */
+  async historyThumbnail(id: string): Promise<string | null> {
+    const token = getToken();
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/api/v1/history/${encodeURIComponent(id)}/thumbnail`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      });
+    } catch {
+      return null;
+    }
+    if (!res.ok) return null;
+    return URL.createObjectURL(await res.blob());
+  },
   modelInfo: () => request<ModelInfo>("/api/v1/model"),
   listModels: () => request<{ registry_dir: string; versions: ModelVersion[] }>("/api/v1/models"),
   knowledge: () => request<{ chunks: number; documents: number; embedder: string | null }>("/api/v1/knowledge"),
