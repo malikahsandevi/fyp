@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 /**
  * Custom dropdown in the MedVision design — replaces the native <select>
@@ -27,6 +28,12 @@ export default function CustomSelect<T extends string>({
 }: CustomSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  // Popup rule: while the listbox is open the page behind it must not
+  // scroll (the panel is anchored to the button — a scrolling page
+  // would detach it). Dismissal stays as built for a form control:
+  // an outside pointer-down or Escape closes it.
+  useScrollLock(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();

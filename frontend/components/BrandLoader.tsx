@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import { ScrollLock } from "@/lib/useScrollLock";
 
 /**
  * Branded loading screen: the MedVision mark large and centred, its ECG
@@ -18,6 +19,10 @@ export default function BrandLoader() {
       role="status"
       aria-label="Loading MedVision AI"
     >
+      {/* Full-screen overlay: the page behind it must not scroll while
+          it is shown. (It is a loading screen, not a popup — nothing
+          dismisses it; it unmounts when the route is ready.) */}
+      <ScrollLock />
       <div className="brand-logo-pulse">
         <Logo size={96} animated />
       </div>
