@@ -45,37 +45,44 @@ html {
 }
 
 /* ---------- Themed scrollbar ----------
- * Slim orange thumb on a theme-surface track, for the page and every
- * inner scroll area. Firefox uses the html-level scrollbar-* properties
- * (switched by the same .dark class as the rest of the theme); WebKit
- * uses the pseudo-elements. The thumb carries a 2px track-coloured
- * border so it floats inside the track with rounded ends. */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: #f97316 #f3ede6;
-}
-html.dark {
-  scrollbar-color: #f97316 #0b1526;
+ * Slim orange thumb floating directly over the page — the track has
+ * NO background of its own (fully transparent), for the page and every
+ * inner scroll area. WebKit/Blink use the pseudo-elements below. The
+ * standard scrollbar-* properties are scoped to Firefox only: Chromium
+ * paints native arrow buttons at both ends of the gutter when it sees
+ * scrollbar-color, which no pseudo-element rule can remove. The thumb
+ * keeps a 2px transparent border so it floats with the same visible
+ * width and rounded ends. */
+@-moz-document url-prefix() {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #f97316 transparent;
+  }
 }
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
+  background: transparent;
 }
 ::-webkit-scrollbar-track {
-  background: #f3ede6;
+  background: transparent;
 }
 .dark ::-webkit-scrollbar-track,
 html.dark::-webkit-scrollbar-track {
-  background: #0b1526;
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #f97316, #ea580c);
-  border: 2px solid #f3ede6;
+  border: 2px solid transparent;
   border-radius: 8px;
 }
 .dark ::-webkit-scrollbar-thumb,
 html.dark::-webkit-scrollbar-thumb {
-  border-color: #0b1526;
+  border-color: transparent;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #ea580c;
