@@ -4,10 +4,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 
-/**
- * Custom 404 — a little medical humour, on brand.
- * The ECG trace beats twice, then flatlines.
- */
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FFF9F3] dark:bg-[#0B1526]">
@@ -22,7 +18,6 @@ export default function NotFound() {
             4<span className="text-[#F97316]">0</span>4
           </p>
 
-          {/* ECG: two heartbeats, then a flatline */}
           <svg
             viewBox="0 0 600 80"
             className="mx-auto mt-2 w-full max-w-md"

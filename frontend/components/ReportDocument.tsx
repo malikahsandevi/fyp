@@ -5,20 +5,6 @@ import Logo from "./Logo";
 import { humanize, type AnalyzeResult } from "@/lib/api";
 import { flaggedPredictions } from "@/lib/utils";
 
-/**
- * The printable MedVision report — a faithful React port of the approved
- * report template (see your_files/report-templates). Rendered off-screen at
- * A4 width (794 px @ 96 dpi) by lib/report.ts and rasterized into a PDF.
- * All styling is inline with hex colours on purpose: the document must be
- * fully self-contained (no stylesheet colours) when it is rasterized.
- *
- * Layout contract for the PDF packer: every top-level block carries
- * data-rpt-block so pages break between blocks, never through one.
- * The footer is NOT part of this component — jsPDF stamps it on every page.
- * The header block (the first block) IS part of this component; the packer
- * repeats that identical header at the top of pages 2+ (lib/report.ts
- * reserves room for it when packing those pages).
- */
 export type ReportDocData = {
   reportId: string;
   dateLong: string;
@@ -34,7 +20,6 @@ export type ReportDocData = {
   fileName: string;
   studyDateLong: string;
   result: AnalyzeResult;
-  /** Square-cropped data URLs prepared by lib/report.ts (null = not stored). */
   originalImg: string | null;
   gradcamImg: string | null;
   gradcamTarget: string | null;
@@ -90,9 +75,6 @@ function Field({ k, v }: { k: string; v: string }) {
       <div style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.9, color: FAINT, fontWeight: 700, lineHeight: 1.45 }}>{k}</div>
       <div
         style={{
-          // Long values (emails especially) wrap cleanly and shrink a step —
-          // never a mid-string ellipsis cut (matches the template, whose
-          // field values simply wrap).
           fontSize: v.length > 30 ? 11 : 12, fontWeight: 600, color: "#111827", marginTop: 2, paddingBottom: 5, lineHeight: 1.5,
           borderBottom: "1px solid #E5E7EB", overflowWrap: "break-word",
         }}
@@ -103,10 +85,6 @@ function Field({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** Summary-strip chip — metrics copied from the approved template:
- *  padding 1.6mm/3.4mm, radius 2.4mm, value 10.6pt/800 lh 1.15 nowrap,
- *  with the value's tail (%, "of N") in the template's 9pt/700 small span.
- *  No overflow hidden / ellipsis: values always render in full. */
 function Chip({ k, red, children }: { k: string; red?: boolean; children: React.ReactNode }) {
   return (
     <div style={{ flex: 1, background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 9, padding: "6px 13px", minWidth: 0 }}>
@@ -153,10 +131,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         fontFamily: "'Inter', 'Noto Sans', Arial, sans-serif",
       }}
     >
-      {/* HEADER — geometry and meta styling copied from the approved
-          template: card padding 2.2mm/5mm, radius 3mm, the shared frontend
-          Logo at 9mm, brand gap 3.2mm, name 13.5pt lh 1.05, meta 8.4pt lh 1.5
-          reading dark navy throughout (labels semibold, values bold). */}
       <div
         data-rpt-block
         style={{
@@ -165,7 +139,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* The shared frontend logo (components/Logo) — one mark everywhere. */}
           <span style={{ display: "flex", flex: "none" }}>
             <Logo size={34} />
           </span>
@@ -184,7 +157,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         </div>
       </div>
 
-      {/* SUMMARY STRIP */}
       <div data-rpt-block style={{ display: "flex", gap: 12, marginTop: 10 }}>
         <Chip k="Verdict" red={data.verdict === "Abnormal"}>
           {data.verdict}
@@ -204,7 +176,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         <Chip k="Report Generator">{data.generatorLabel}</Chip>
       </div>
 
-      {/* SECTION 1 — PATIENT DETAILS */}
       <div data-rpt-block style={sectionStyle}>
         <SecHead num="1" title="Patient Details" />
         <div style={{ display: "flex", gap: 24 }}>
@@ -219,7 +190,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         </div>
       </div>
 
-      {/* SECTION 2 — IMAGE ANALYSIS */}
       <div data-rpt-block style={sectionStyle}>
         <SecHead num="2" title="Image Analysis" tag="Grad-CAM Heatmap" />
         {imagesMissing ? (
@@ -307,7 +277,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         )}
       </div>
 
-      {/* SECTION 3 — PATIENT REPORT */}
       <div data-rpt-block style={sectionStyle}>
         <SecHead num="3" title="Patient Report" tag="Findings Summary" />
         {flagged.length > 0 ? (
@@ -357,7 +326,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
         </div>
       </div>
 
-      {/* SECTION 4 — AI REPORT */}
       <div data-rpt-block style={sectionStyle}>
         <SecHead num="4" title="AI Report" tag={data.generatorTag} />
         <div

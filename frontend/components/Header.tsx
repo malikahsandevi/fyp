@@ -17,14 +17,8 @@ const nav = [
   { label: "Contact", href: "/#contact" },
 ];
 
-/** Home-page section ids targeted by the "/#…" nav links, in document order. */
 const SECTION_IDS = ["features", "analyze", "about", "contact"] as const;
 
-/** Scroll-spy reading line: a section counts as current once its top
- *  crosses this line. It cannot sit at the header itself — the sections
- *  near the end of the page (About, Contact) can never scroll that high
- *  because the page runs out first — so the line sits in the reading
- *  zone at 40% of the viewport height, never above the sticky header. */
 const SPY_LINE_MIN_PX = 120;
 const SPY_LINE_RATIO = 0.4;
 
@@ -32,42 +26,16 @@ function sectionIdOf(href: string): string | null {
   return href.startsWith("/#") ? href.slice(2) : null;
 }
 
-/**
- * Shared TOP navigation for every MedVision AI page.
- * There is intentionally NO sidebar / side panel anywhere in the app —
- * navigation stays at the top (logo left, nav centre, account right).
- * The account area reflects the real session: profile chip + Logout when
- * signed in; when signed out, a single orange Login pill (no Register
- * button — registration is reached from the login page).
- */
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const isHome = pathname === "/";
 
-  /**
-   * Scroll-spy state for the home page: the id of the section currently in
-   * view ("features" | "analyze" | "about" | "contact"), or null when the reader is in
-   * the hero / upload zone — in which case "Home" is the active tab.
-   * Only meaningful while isHome; route pages use pathname matching.
-   */
   const [activeSection, setActiveSection] = useState<string | null>(null);
-  /** A tab pinned by a click or a hash navigation: while the pin is fresh
-   *  it wins over the scroll-spy (the page is still smooth-scrolling
-   *  towards it); the pin is released as soon as the spy rule itself
-   *  lands on the pinned section. */
   const pinRef = useRef<{ id: string | null; until: number } | null>(null);
 
   const recomputeActive = useCallback(() => {
-    // Position rule: the active section is the LAST section whose top has
-    // scrolled past the reading line. Between sections the PREVIOUS
-    // section stays active — the highlight can never fall back to Home
-    // mid-page the way the old intersection-band spy did whenever a gap
-    // between sections left nothing inside its band. Above Features no
-    // section has passed the line yet, so Home is active. The sequence
-    // on a top→bottom scroll is therefore monotonic:
-    // Home → Features → Analyze → About → Contact.
     const line = Math.max(SPY_LINE_MIN_PX, Math.round(window.innerHeight * SPY_LINE_RATIO));
     let current: string | null = null;
     for (const id of SECTION_IDS) {
@@ -79,12 +47,6 @@ export default function Header() {
       document.documentElement.scrollHeight - 4;
     const pin = pinRef.current;
     if (atBottom) {
-      // The short contact footer (221px) sits directly under About, and
-      // clicks on About and Contact land on this very same scroll offset
-      // (both targets clamp to maximum scroll) — position alone cannot
-      // tell them apart, so an explicit About/Contact pin sticks for as
-      // long as the reader stays at the bottom. A plain scroll to the
-      // bottom, with no pin, lands on Contact.
       if (pin && (pin.id === "about" || pin.id === "contact")) {
         setActiveSection(pin.id);
         return;
@@ -95,13 +57,13 @@ export default function Header() {
     if (pin) {
       if (Date.now() < pin.until) {
         if (pin.id === current) {
-          pinRef.current = null; // arrived — hand control back to the spy
+          pinRef.current = null;
         } else {
           setActiveSection(pin.id);
           return;
         }
       } else {
-        pinRef.current = null; // stale pin away from the bottom: forget it
+        pinRef.current = null;
       }
     }
     setActiveSection(current);
@@ -112,9 +74,6 @@ export default function Header() {
     setActiveSection(id);
   }, []);
 
-  // The chip mirrors the stored session: refreshed on navigation, on
-  // cross-tab storage changes, and whenever the session itself changes
-  // (sign-in/out, or a profile edit renaming the user).
   useEffect(() => {
     const sync = () => setUser(getToken() ? getStoredUser() : null);
     sync();
@@ -126,10 +85,6 @@ export default function Header() {
     };
   }, [pathname]);
 
-  // Hash-driven activation: landing directly on /#features, and browser
-  // back/forward across hash entries, must light up the matching tab.
-  // (Next's client navigation uses pushState, which does not fire
-  // hashchange — clicks are covered by handleNavClick below.)
   useEffect(() => {
     if (!isHome) return;
     const applyHash = () => {
@@ -145,8 +100,6 @@ export default function Header() {
     };
   }, [isHome, pinSection]);
 
-  // Scroll-spy: purely position-based (see recomputeActive) — scroll and
-  // resize events recompute which section top last crossed the spy line.
   useEffect(() => {
     if (!isHome) return;
     window.addEventListener("scroll", recomputeActive, { passive: true });
@@ -158,7 +111,6 @@ export default function Header() {
     };
   }, [isHome, recomputeActive]);
 
-  /** Single active-state rule shared by the desktop and mobile navs. */
   function isActive(item: (typeof nav)[number]): boolean {
     const sectionId = sectionIdOf(item.href);
     if (sectionId) return isHome && activeSection === sectionId;
@@ -166,8 +118,6 @@ export default function Header() {
     return pathname === item.href;
   }
 
-  /** Section tabs (and Home, on the home page) activate immediately on
-   *  click instead of waiting for the scroll to settle. */
   function handleNavClick(item: (typeof nav)[number]) {
     if (!isHome) return;
     const sectionId = sectionIdOf(item.href);
@@ -240,7 +190,6 @@ export default function Header() {
           )}
         </div>
       </div>
-      {/* Mobile top nav row (still top navigation — no sidebar) */}
       <nav className="flex items-center gap-1 overflow-x-auto border-t border-[#F3F4F6] dark:border-[#26334E] px-4 py-2 xl:hidden" aria-label="Primary mobile">
         {nav.map((item) => (
           <Link

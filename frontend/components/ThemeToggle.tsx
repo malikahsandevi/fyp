@@ -4,25 +4,9 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
 
-/**
- * Dark / light theme toggle for the header. The theme itself is a `dark`
- * class on <html> (applied before first paint by the inline script in
- * app/layout.tsx from the same localStorage key); this button flips the
- * class and persists the choice.
- *
- * The switch is animated with the same circular reveal as Ahsan's
- * portfolio: a circle expands from the button and covers the viewport,
- * with the NEW theme inside the circle and the old theme outside it
- * (View Transitions API). Where the API is unsupported, where the user
- * prefers reduced motion, or while a PDF report capture is running
- * (lib/report.ts lifts the `dark` class itself during capture), the
- * theme simply flips instantly.
- */
 export const THEME_KEY = "medvision-theme";
 
 export default function ThemeToggle() {
-  // Starts as light to match the server render; corrected on mount from
-  // the class the pre-paint script already applied to <html>.
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -37,7 +21,6 @@ export default function ThemeToggle() {
       try {
         localStorage.setItem(THEME_KEY, next ? "dark" : "light");
       } catch {
-        /* storage unavailable — the class flip above still applies */
       }
     };
 
@@ -57,8 +40,6 @@ export default function ThemeToggle() {
       return;
     }
 
-    // Circle origin: the click point (keyboard clicks report 0,0 — fall
-    // back to the button's centre).
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.clientX || rect.left + rect.width / 2;
     const y = event.clientY || rect.top + rect.height / 2;
@@ -87,7 +68,6 @@ export default function ThemeToggle() {
         );
       })
       .catch(() => {
-        /* transition skipped — the theme has already changed */
       });
   }
 

@@ -35,8 +35,6 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-/** Factual structured data only: what the tool is and what it does.
- *  No ratings, reviews or performance claims are published anywhere. */
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
@@ -49,8 +47,6 @@ const jsonLd = {
     "DenseNet-121 chest X-ray analysis scoring 14 findings, Grad-CAM heatmaps, reports grounded in retrieved medical evidence (RAG), per-user analysis history",
 };
 
-/** Applies the persisted theme BEFORE first paint (no flash): the saved
- *  choice lives in localStorage ("medvision-theme"); default is light. */
 const themeInitScript = `(function(){try{var t=localStorage.getItem("medvision-theme");if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -61,8 +57,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${inter.variable} antialiased`}>
-        {/* reducedMotion="user": every framer-motion transform animation on
-            the site honours the OS prefers-reduced-motion setting. */}
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </body>
     </html>

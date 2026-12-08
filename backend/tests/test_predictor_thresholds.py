@@ -49,9 +49,9 @@ def test_per_class_thresholds_flag_independently():
     bundle = _bundle({**_BASE_CONFIG, "class_thresholds": {"B": 0.1}})
     out = predict(bundle, Image.new("RGB", (64, 64)))
     by_label = {p["label"]: p for p in out["predictions"]}
-    assert by_label["A"]["threshold"] == 0.5 and by_label["A"]["flagged"] is False  # 0.3 < 0.5
-    assert by_label["B"]["threshold"] == 0.1 and by_label["B"]["flagged"] is True  # 0.3 >= 0.1
-    assert by_label["C"]["threshold"] == 0.5 and by_label["C"]["flagged"] is True  # 0.8 >= 0.5
+    assert by_label["A"]["threshold"] == 0.5 and by_label["A"]["flagged"] is False
+    assert by_label["B"]["threshold"] == 0.1 and by_label["B"]["flagged"] is True
+    assert by_label["C"]["threshold"] == 0.5 and by_label["C"]["flagged"] is True
 
 
 def test_threshold_override_beats_per_class():
@@ -63,23 +63,15 @@ def test_threshold_override_beats_per_class():
 def test_shipped_v2_uses_global_threshold():
     service = ModelService(ROOT / "model_registry")
     bundle = service.load("v2")
-    # Owner's final decision 2026-12-08: v2 ships NO per-class thresholds;
-    # every class is judged against the single global 0.5, and all project
-    # documents were updated to describe that rule.
     tuned = bundle["config"].get("class_thresholds") or {}
     assert tuned == {}, "v2 must ship an empty class_thresholds (global 0.5 rule)"
     assert bundle["config"]["threshold"] == 0.5
     with Image.open(ROOT / "backend" / "tests" / "sample_xray.png") as im:
         out = predict(bundle, im.copy())
     by_label = {p["label"]: p for p in out["predictions"]}
-    # Every prediction reports the global threshold.
     assert all(p["threshold"] == 0.5 for p in out["predictions"])
-    # Canonical sample under the global 0.5 rule: only Cardiomegaly
-    # (0.9863 >= 0.5) flags; Fibrosis (0.4041), Mass (0.1581) and
-    # Atelectasis (0.1560) stay below the cut.
     assert by_label["Cardiomegaly"]["flagged"] is True
     assert by_label["Fibrosis"]["flagged"] is False
-    # Predictions are reported in class order.
     assert [p["label"] for p in out["predictions"] if p["flagged"]] == [
         "Cardiomegaly",
     ]

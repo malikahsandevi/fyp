@@ -1,24 +1,5 @@
 @import "tailwindcss";
-
-/* Dark mode is CLASS-based (a `dark` class on <html>, toggled by the
- * header ThemeToggle and persisted in localStorage) — never media-only. */
 @custom-variant dark (&:where(.dark, .dark *));
-
-/*
- * MedVision AI design system — built from Ahsan's UI/UX Master Guide.
- * Dominant style: V3 Modern SaaS · Supporting: V4 Bento Grid ·
- * Accents: V12 Futuristic/AI Tech (hero visual only).
- *
- * Palette (§03 neutral + orange system — no extra accent colors):
- *   primary #F97316 · hover #EA580C · soft #FFF7ED · peach #FFF3E8
- *   ink #111827 · navy #0F1E33 · body #374151 · muted #6B7280
- *   border #E5E7EB · surface #F9FAFB
- * Type (§04): Inter only — hero 48–64, H1 32–48, H2 24–32, H3 18–24,
- *   body 16–18, small 12–14, line-height 1.4–1.7.
- * Spacing (§05): 4 / 8 / 16 / 24 / 32 / 48 / 64–96 rhythm.
- * Radius system: cards 20px · panels 24px · controls pill · tiles 16px.
- * Shadow system: one soft, layered scale (card / lift / glow).
- */
 
 @theme inline {
   --font-sans: var(--font-inter);
@@ -43,16 +24,6 @@
 html {
   scroll-behavior: smooth;
 }
-
-/* ---------- Themed scrollbar ----------
- * Slim orange thumb floating directly over the page — the track has
- * NO background of its own (fully transparent), for the page and every
- * inner scroll area. WebKit/Blink use the pseudo-elements below. The
- * standard scrollbar-* properties are scoped to Firefox only: Chromium
- * paints native arrow buttons at both ends of the gutter when it sees
- * scrollbar-color, which no pseudo-element rule can remove. The thumb
- * keeps a 2px transparent border so it floats with the same visible
- * width and rounded ends. */
 @-moz-document url-prefix() {
   html {
     scrollbar-width: thin;
@@ -60,8 +31,8 @@ html {
   }
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   background: transparent;
 }
 ::-webkit-scrollbar-track {
@@ -72,12 +43,48 @@ html.dark::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-button {
-  display: none;
-  background: transparent;
+  display: block;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+::-webkit-scrollbar-button:vertical {
+  height: 9px;
+}
+::-webkit-scrollbar-button:horizontal {
+  width: 9px;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M4 0L8 6H0Z' fill='%23EA580C'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M4 6L0 0h8Z' fill='%23EA580C'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='8' viewBox='0 0 6 8'%3E%3Cpath d='M0 4l6-4v8Z' fill='%23EA580C'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='8' viewBox='0 0 6 8'%3E%3Cpath d='M6 4L0 0v8Z' fill='%23EA580C'/%3E%3C/svg%3E");
+}
+.dark ::-webkit-scrollbar-button:single-button:vertical:decrement,
+html.dark::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M4 0L8 6H0Z' fill='%23FB923C'/%3E%3C/svg%3E");
+}
+.dark ::-webkit-scrollbar-button:single-button:vertical:increment,
+html.dark::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath d='M4 6L0 0h8Z' fill='%23FB923C'/%3E%3C/svg%3E");
+}
+.dark ::-webkit-scrollbar-button:single-button:horizontal:decrement,
+html.dark::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='8' viewBox='0 0 6 8'%3E%3Cpath d='M0 4l6-4v8Z' fill='%23FB923C'/%3E%3C/svg%3E");
+}
+.dark ::-webkit-scrollbar-button:single-button:horizontal:increment,
+html.dark::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='8' viewBox='0 0 6 8'%3E%3Cpath d='M6 4L0 0v8Z' fill='%23FB923C'/%3E%3C/svg%3E");
 }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #f97316, #ea580c);
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: 8px;
 }
 .dark ::-webkit-scrollbar-thumb,
@@ -102,12 +109,6 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
-
-/* ---------- Dark theme (class on <html>) ----------
- * Palette derived from the site's own navy family — no new hues:
- * page #0B1220 · alt surface #0F1E33 · card #14213D · inner #1A2A47 ·
- * border #26334E · text #F3F4F6 / #CBD3E1 · muted #94A3B8 · faint #71809C ·
- * orange accents unchanged; peach becomes a translucent orange tint. */
 .dark {
   color-scheme: dark;
 }
@@ -141,10 +142,6 @@ body {
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.7);
 }
-
-/* On-screen report helpers (app/result/page.tsx only — NOT the PDF's
- * ReportDocument, which is fully inline-styled and always light):
- * the report's navy ink as a theme-aware colour. */
 .rpt-navy {
   color: #14213d;
 }
@@ -163,10 +160,6 @@ body {
 .dark .rpt-navy-border {
   border-color: #2c4a7c;
 }
-
-/* Theme toggle circular reveal (View Transitions API — the animation
- * itself is driven from ThemeToggle.tsx; the default cross-fade is
- * disabled so ONLY the expanding circle is visible). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -177,31 +170,17 @@ body {
   background: #f97316;
   color: #fff;
 }
-
-/* Visible keyboard focus everywhere (guide §10 / §15) — but NOT on form
- * fields: inputs/textareas/selects show focus through their own single
- * orange border (focus:border-[#F97316]). Putting this outline on them too
- * produced the reported double border (border + offset outline + ring). */
 :focus-visible:not(input):not(textarea):not(select) {
   outline: 2px solid #f97316;
   outline-offset: 2px;
   border-radius: 4px;
 }
-
-/* Form fields: exactly one focus line — the border. Never an outline or a
- * box-shadow ring on top of it. */
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
   box-shadow: none;
 }
-
-/* ---------- Hero visual animation ----------
- * A real chest radiograph sits in the hero frame; a soft scanner line
- * sweeps it top→bottom on a loop, the two badges drift gently, and the
- * frame breathes (scale + orange glow). Pure CSS, transform/opacity only.
- * Everything stops under prefers-reduced-motion. */
 .hero-scanline {
   position: absolute;
   left: 0;
@@ -269,8 +248,6 @@ select:focus {
       0 24px 72px -16px rgba(249, 115, 22, 0.62);
   }
 }
-
-/* 404 page ECG: the trace draws in (two beats), then the flatline holds. */
 .ecg-flatline {
   stroke-dasharray: 1400;
   stroke-dashoffset: 1400;
@@ -287,11 +264,6 @@ select:focus {
     stroke-dashoffset: 0;
   }
 }
-
-/* ---------- Brand loader (components/BrandLoader.tsx + UploadZone busy
- * state): the ECG line inside the logo draws itself on a loop, the mark
- * breathes gently, and a slim orange bar sweeps underneath. All three stop
- * under prefers-reduced-motion (see the reduce block below). */
 .brand-ecg-line {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
@@ -359,8 +331,6 @@ select:focus {
     animation: none;
   }
 }
-
-/* ---------- Shared components ---------- */
 
 .card {
   background: #fff;
@@ -431,23 +401,15 @@ select:focus {
   cursor: not-allowed;
   transform: none;
 }
-
-/* Large button size modifier */
 .btn-lg {
   min-height: 56px;
   padding: 1rem 2.25rem;
   font-size: 1rem;
 }
-
-/* Tighter horizontal padding for buttons that share a row as a pair
-   (the profile Save / Change Password pair): at the standard pill
-   padding the pair's combined min-content overflows small screens. */
 .btn-pair {
   padding-left: 0.75rem;
   padding-right: 0.75rem;
 }
-
-/* Small soft chip / badge */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -460,14 +422,10 @@ select:focus {
   font-weight: 700;
   color: #ea580c;
 }
-
-/* Large chip size modifier */
 .chip-lg {
   padding: 0.55rem 1.1rem;
   font-size: 0.875rem;
 }
-
-/* Frosted glass chip — used ONLY over the hero / viewer imagery (V12 accent). */
 .glass-chip {
   display: inline-flex;
   align-items: center;
@@ -485,8 +443,6 @@ select:focus {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }
-
-/* Section eyebrow: small orange rule + label (mockup identity). */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -504,22 +460,16 @@ select:focus {
   border-radius: 2px;
   background: #f97316;
 }
-
-/* Subtle dot-grid backdrop for the hero (V12 geometric accent, kept faint). */
 .dotgrid {
   background-image: radial-gradient(rgba(249, 115, 22, 0.16) 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
-
-/* Gradient headline accent (orange family only). */
 .text-gradient {
   background: linear-gradient(92deg, #f97316 10%, #fb923c 55%, #ea580c 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-
-/* Soft pulse for the "live AI" dot in the hero badge. */
 @keyframes pulse-dot {
   0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
   60% { box-shadow: 0 0 0 6px rgba(249, 115, 22, 0); }

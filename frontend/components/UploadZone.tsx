@@ -9,14 +9,6 @@ import { api } from "@/lib/api";
 import { getToken, loginRedirect } from "@/lib/auth";
 import { setLastFile, stashLastResult } from "@/lib/utils";
 
-/**
- * Drag & drop / click-to-browse upload zone.
- * The chosen image is sent to the REAL FastAPI backend
- * (POST /api/v1/analyze, login required). The backend saves the analysis
- * to the user's server-side history (MongoDB) and returns its id; the
- * user is taken to that record's result view.
- * The backend only accepts PNG / JPEG, up to 10 MB.
- */
 export default function UploadZone({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);

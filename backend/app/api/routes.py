@@ -54,7 +54,6 @@ async def _read_image(file: UploadFile) -> Image.Image:
         raise HTTPException(400, "File is not a valid image") from exc
 
 
-# ---- health / info ----------------------------------------------------------
 @router.get("/health")
 def health(request: Request):
     s = request.app.state
@@ -66,7 +65,6 @@ def model_info(request: Request):
     return request.app.state.service.info()
 
 
-# ---- model management (models are external to the backend) -------------------
 @router.get("/api/v1/models")
 def list_models(request: Request):
     return {"registry_dir": str(request.app.state.service.registry_dir), "versions": request.app.state.service.list_versions()}
@@ -96,7 +94,6 @@ async def reload_model(request: Request, x_admin_token: str | None = Header(defa
     return request.app.state.service.info()
 
 
-# ---- knowledge base ---------------------------------------------------------
 @router.get("/api/v1/knowledge")
 def knowledge_status(request: Request):
     return request.app.state.retriever.stats()
@@ -109,7 +106,6 @@ async def knowledge_reload(request: Request, x_admin_token: str | None = Header(
     return request.app.state.retriever.stats()
 
 
-# ---- auth -------------------------------------------------------------------
 class RegisterBody(BaseModel):
     name: str = Field(min_length=1)
     email: str
@@ -156,10 +152,6 @@ class ChangePasswordBody(BaseModel):
 
 @router.patch("/api/v1/auth/me")
 async def update_me(body: UpdateProfileBody, current_user: dict = Depends(auth_mod.require_user)):
-    # Detail updates (name / sign-in email) are authorised by the session
-    # alone — no password is asked. A new email must be well-formed and
-    # not already taken. Password changes stay on /auth/change-password,
-    # which keeps verifying the current password.
     if body.name is None and body.email is None:
         raise HTTPException(400, "Nothing to update — provide a name or an email")
     if body.name is not None and not body.name.strip():
@@ -180,7 +172,6 @@ async def change_password(body: ChangePasswordBody, current_user: dict = Depends
     return {"changed": True}
 
 
-# ---- history (MongoDB, owner-only) -------------------------------------------
 def _require_db():
     db = get_db()
     if db is None:
@@ -207,9 +198,6 @@ def _history_summary(doc: dict) -> dict:
 def _history_full(doc: dict) -> dict:
     out = _history_summary(doc)
     out["result"] = doc.get("result")
-    # Stored report images (base64) — detail view only; the list endpoint
-    # stays light and never includes them. Records saved before image
-    # persistence existed simply have no "images" payload (None).
     out["images"] = doc.get("images")
     return out
 
@@ -293,7 +281,6 @@ def history_delete(analysis_id: str, current_user: dict = Depends(auth_mod.requi
     return {"deleted": True, "id": str(doc["_id"])}
 
 
-# ---- inference --------------------------------------------------------------
 @router.post("/api/v1/predict")
 async def predict_endpoint(request: Request, file: UploadFile = File(...)):
     image = await _read_image(file)
@@ -306,12 +293,6 @@ async def predict_endpoint(request: Request, file: UploadFile = File(...)):
     return await run_in_threadpool(work)
 
 
-# ---- stored report images -----------------------------------------------------
-# History records keep the images a PDF report needs (original + Grad-CAM for
-# the top finding), base64-encoded inside the analysis document. Both are
-# downscaled to at most 1024 px on the longest side; any single image whose
-# base64 form would exceed ~4 MB is skipped (stored as None) so a record can
-# never bloat the document.
 _MAX_STORED_DIM = 1024
 _MAX_STORED_B64 = 4 * 1024 * 1024
 
@@ -324,7 +305,7 @@ def _encode_original(image: Image.Image) -> str | None:
         img.save(buf, format="JPEG", quality=80)
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
         return b64 if len(b64) <= _MAX_STORED_B64 else None
-    except Exception as exc:  # never let image storage break an analysis
+    except Exception as exc:
         log.warning("Could not encode original image for history: %s", exc)
         return None
 
@@ -352,14 +333,8 @@ def _build_images(service, image: Image.Image, result: dict) -> dict:
     gradcam_b64 = None
     preds = result.get("predictions") or []
     if preds:
-        label = preds[0]["label"]  # Grad-CAM target = top finding
+        label = preds[0]["label"]
         try:
-            # The stored Grad-CAM is capped at _MAX_STORED_DIM anyway (see
-            # _encode_gradcam), so build the overlay at that size directly:
-            # a full-resolution overlay + PNG encode + a second
-            # decode/resize/encode pass over a multi-megapixel upload is
-            # seconds of CPU for pixels that would be thrown away. The
-            # on-demand /api/v1/gradcam endpoint still renders full size.
             cam_image = image
             if max(image.size) > _MAX_STORED_DIM:
                 cam_image = image.copy()
@@ -378,11 +353,6 @@ def _save_analysis(user: dict, file_name: str, image: Image.Image, result: dict,
     if db is None:
         log.warning("History save skipped — MongoDB unavailable")
         return None
-    # Slim single-copy schema: the full analyze payload lives ONLY inside
-    # "result" (it already contains predictions, findings, report and
-    # model_version). Nothing is duplicated at the top level, and derived
-    # values (grounded, manual_review_required, verdict, flagged counts)
-    # are computed by readers from "result" instead of being stored.
     doc = {
         "user_id": str(user["_id"]),
         "file_name": file_name or "xray",
@@ -406,9 +376,6 @@ async def analyze_endpoint(request: Request, file: UploadFile = File(...), curre
     try:
         result = await run_in_threadpool(analyze, s.service, s.retriever, s.generator, settings, image)
     except GeneratorUnavailableError as exc:
-        # No fallback and no partial output: if the Generative AI (Ollama)
-        # cannot write the report, the analysis fails loudly and — because
-        # generation happens before any save — nothing is stored.
         log.warning("Analyze aborted — report generator unavailable: %s", exc)
         raise HTTPException(503, str(exc)) from exc
     images = await run_in_threadpool(_build_images, s.service, image, result)

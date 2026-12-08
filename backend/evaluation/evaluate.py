@@ -63,12 +63,11 @@ from PIL import Image
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.config import settings  # noqa: E402
-from app.inference.predictor import predict  # noqa: E402
-from app.inference.service import ModelService  # noqa: E402
+from app.config import settings
+from app.inference.predictor import predict
+from app.inference.service import ModelService
 
 COMMONS20 = [
-    # (filename, commons label, model class or None for normal, scored?)
     ("01-normal.jpg", "normal", None, True),
     ("02-normal.png", "normal", None, True),
     ("03-normal.jpg", "normal", None, True),
@@ -110,7 +109,7 @@ def auc_rank(y_true: np.ndarray, y_score: np.ndarray) -> float | None:
         j = i
         while j + 1 < len(y_score) and sorted_scores[j + 1] == sorted_scores[i]:
             j += 1
-        ranks[order[i:j + 1]] = (i + j) / 2.0 + 1.0  # 1-based average rank
+        ranks[order[i:j + 1]] = (i + j) / 2.0 + 1.0
         i = j + 1
     rank_sum_pos = ranks[y_true == 1].sum()
     return float((rank_sum_pos - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg))
@@ -205,7 +204,6 @@ def main() -> int:
     }
     micro = {"precision": micro_p, "recall": micro_r, "f1": micro_f1, "tp": tp, "fp": fp, "fn": fn}
 
-    # Study-level checks for single-label sources.
     top1_hits, pos_total, normal_clean, normal_total = 0, 0, 0, 0
     for r in rows:
         scores = r["_scores"]

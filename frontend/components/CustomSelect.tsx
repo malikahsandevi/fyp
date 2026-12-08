@@ -4,13 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { useScrollLock } from "@/lib/useScrollLock";
 
-/**
- * Custom dropdown in the MedVision design — replaces the native <select>
- * (whose open list is rendered by the OS, outside the site's styling).
- * Button + listbox pattern: focus stays on the button, the highlighted
- * option is exposed via aria-activedescendant, arrow keys move it,
- * Enter/Space selects, Escape closes, and an outside click dismisses.
- */
 type CustomSelectProps<T extends string> = {
   value: T;
   options: readonly T[];
@@ -29,16 +22,11 @@ export default function CustomSelect<T extends string>({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Popup rule: while the listbox is open the page behind it must not
-  // scroll (the panel is anchored to the button — a scrolling page
-  // would detach it). Dismissal stays as built for a form control:
-  // an outside pointer-down or Escape closes it.
   useScrollLock(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
-  // Dismiss on any pointer-down outside the component.
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: MouseEvent) {
@@ -114,7 +102,7 @@ export default function CustomSelect<T extends string>({
         aria-activedescendant={open ? `${listId}-opt-${activeIndex}` : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onButtonKeyDown}
-        className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-full border border-[#E5E7EB] bg-white py-2.5 pl-4 pr-3 dark:border-[#26334E] dark:bg-[#14213D] dark:hover:border-[#F97316]/60 text-sm font-semibold text-[#374151] shadow-sm outline-none transition hover:border-[#FDBA74] focus:border-[#F97316]"
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-full border border-[#E5E7EB] bg-white py-2.5 pl-4 pr-3 dark:border-[#26334E] dark:bg-[#14213D] dark:hover:border-[#F97316]/60 text-sm font-semibold text-[#374151] dark:text-[#CBD3E1] shadow-sm outline-none transition hover:border-[#FDBA74] focus:border-[#F97316]"
       >
         <span className="truncate">{value}</span>
         <ChevronDown

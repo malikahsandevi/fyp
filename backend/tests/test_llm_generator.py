@@ -46,17 +46,14 @@ def test_llm_generator_calls_configured_endpoint(monkeypatch):
     gen = LLMGenerator("http://localhost:11434/v1", "ollama", "phi3.5", timeout=180)
     out = gen.generate(FINDINGS)
 
-    # Ollama's OpenAI-compatible chat endpoint, configured model, key header.
     assert calls["url"] == "http://localhost:11434/v1/chat/completions"
     assert calls["headers"]["Authorization"] == "Bearer ollama"
     assert calls["json"]["model"] == "phi3.5"
     assert calls["json"]["temperature"] == 0
     assert calls["timeout"] == 180
-    assert calls["trust_env"] is False  # ambient proxy env must not hijack the configured endpoint
-    # The retrieved context is in the prompt (closed-book grounding).
+    assert calls["trust_env"] is False
     user_msg = calls["json"]["messages"][1]["content"]
     assert "Cardiomegaly" in user_msg and "enlargement of the heart" in user_msg
-    # The report is the model's own text, labelled with the llm provider.
     assert out["provider"] == "llm:phi3.5"
     assert out["text"] == "The model flagged Cardiomegaly. [1]"
     assert out["manual_review_required"] is False
@@ -118,8 +115,6 @@ def test_llm_generator_raises_instead_of_falling_back_on_error(monkeypatch):
     gen = LLMGenerator("http://localhost:11434/v1", "ollama", "phi3.5")
     with pytest.raises(GeneratorUnavailableError) as ei:
         gen.generate(FINDINGS)
-    # The error names the real cause (the AI generator / Ollama) — no
-    # template report is produced in its place.
     assert "Ollama" in str(ei.value)
 
 
@@ -139,7 +134,7 @@ def test_template_generator_no_longer_exists():
 
     assert not hasattr(g, "TemplateGenerator")
     with pytest.raises(ImportError):
-        from app.generation.generators import TemplateGenerator  # noqa: F401
+        from app.generation.generators import TemplateGenerator
 
 
 def test_build_generator_ollama_wiring_and_key_requirement():

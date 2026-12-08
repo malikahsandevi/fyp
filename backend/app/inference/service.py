@@ -29,11 +29,9 @@ class ModelService:
         self.registry_dir = Path(registry_dir)
         self.allow_plugins = allow_plugins
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        # One lock guards inference, Grad-CAM (needs gradients on the shared model) and swaps.
         self.lock = threading.RLock()
         self.bundle: dict | None = None
 
-    # ---- registry inspection -------------------------------------------------
     def list_versions(self) -> list[dict]:
         active = self.active_version()
         versions = []
@@ -62,7 +60,6 @@ class ModelService:
         except (OSError, ValueError):
             return None
 
-    # ---- loading -------------------------------------------------------------
     def _build_bundle(self, version: str) -> dict:
         if not _VERSION_RE.match(version or ""):
             raise ValueError("Invalid model version name")
@@ -100,7 +97,7 @@ class ModelService:
         return self.load(version)
 
     def load(self, version: str) -> dict:
-        new_bundle = self._build_bundle(version)  # build/validate first so a bad model never replaces a good one
+        new_bundle = self._build_bundle(version)
         with self.lock:
             self.bundle = new_bundle
         return new_bundle

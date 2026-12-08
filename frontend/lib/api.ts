@@ -1,10 +1,3 @@
-/**
- * API client for the REAL MedVision AI FastAPI backend.
- * Adapted from the original MedVision frontend (same request/response
- * contracts) — every value shown in the UI comes from this backend.
- *
- * Backend base URL: NEXT_PUBLIC_API_URL (default http://localhost:8000).
- */
 import { clearSession, getToken, type AuthUser } from "./auth";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -32,7 +25,6 @@ export type AnalyzeResult = {
   report: Report;
   retrieval: { min_score: number; top_k: number; chunks: number; documents: number; embedder: string | null };
   disclaimer: string;
-  /** Server-side history record id (null only if the DB save was unavailable). */
   analysis_id: string | null;
 };
 export type AuthResponse = { access_token: string; token_type: string; user: AuthUser };
@@ -46,10 +38,6 @@ export type HistorySummary = {
   flagged_count: number;
   verdict: "Normal" | "Abnormal";
 };
-/** Images persisted with a history record (base64, no data-URI prefix):
- *  original = JPEG (≤1024 px), gradcam = PNG for the top finding.
- *  Either can be null; records saved before image persistence have
- *  `images: null`. Only the detail endpoint returns them. */
 export type StoredImages = { original: string | null; gradcam: string | null };
 export type HistoryRecord = HistorySummary & { result: AnalyzeResult; images?: StoredImages | null };
 export type HistoryList = { items: HistorySummary[]; total: number; limit: number; offset: number };
@@ -88,7 +76,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(`Cannot reach backend at ${API_URL}. Is it running?`);
   }
   if (res.status === 401 && token && (path.startsWith("/api/v1/history") || path.startsWith("/api/v1/auth/me"))) {
-    clearSession(); // stale/expired token — the page guards will route to /login
+    clearSession();
   }
   if (!res.ok) throw await errorFrom(res);
   return res.json();
@@ -125,9 +113,6 @@ export const api = {
   historyGet: (id: string) => request<HistoryRecord>(`/api/v1/history/${encodeURIComponent(id)}`),
   historyDelete: (id: string) => request<{ deleted: boolean; id: string }>(`/api/v1/history/${encodeURIComponent(id)}`, { method: "DELETE" }),
   historyStats: () => request<HistoryStats>("/api/v1/history/stats"),
-  /** The originally uploaded X-ray for a history row, as an object URL.
-   *  Returns null when the record has no stored image (legacy records) —
-   *  the UI then falls back to its placeholder visual. */
   async historyThumbnail(id: string): Promise<string | null> {
     const token = getToken();
     let res: Response;
@@ -168,7 +153,6 @@ export const api = {
   },
 };
 
-/** "Pleural_Thickening" -> "Pleural Thickening" */
 export function humanize(label: string): string {
   return label.replace(/_/g, " ");
 }

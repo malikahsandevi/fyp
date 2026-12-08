@@ -66,15 +66,11 @@ async def lifespan(app: FastAPI):
     app.state.service = service
     app.state.retriever = retriever
     app.state.generator = build_generator(settings)
-    # Database is optional at runtime: if MongoDB is unreachable the app
-    # still serves inference; auth/history answer 503 until it is back.
     from .db import ensure_indexes, get_db
 
     db = get_db()
     if db is not None:
         ensure_indexes(db)
-    # Background warmup: the server answers immediately; the first analyze
-    # no longer pays the cold-start costs (see _warmup).
     threading.Thread(target=_warmup, args=(app.state,), daemon=True, name="medvision-warmup").start()
     yield
 

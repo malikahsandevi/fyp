@@ -73,8 +73,6 @@ def get_db():
         return None
     try:
         db = client[settings.mongodb_db]
-        # Cheap liveness check so a server that died mid-run degrades to
-        # "no DB" instead of raising inside request handlers.
         client.admin.command("ping")
         return db
     except PyMongoError as exc:

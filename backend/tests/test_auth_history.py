@@ -16,7 +16,7 @@ def test_register_login_me(client, fake_db):
     body = r.json()
     assert body["token_type"] == "bearer" and body["access_token"]
     assert body["user"]["email"] == REGISTER["email"] and body["user"]["name"] == REGISTER["name"]
-    assert body["user"]["created_at"]  # real member-since timestamp
+    assert body["user"]["created_at"]
 
     me = client.get("/api/v1/auth/me", headers=_headers(body["access_token"]))
     assert me.status_code == 200 and me.json()["email"] == REGISTER["email"]
@@ -65,9 +65,8 @@ def test_analyze_saves_history_and_owner_isolation(client, fake_db, xray):
     r = client.post("/api/v1/analyze", files={"file": ("sample_xray.png", xray, "image/png")}, headers=_headers(token_a))
     assert r.status_code == 200, r.text
     analysis_id = r.json()["analysis_id"]
-    assert analysis_id  # saved to the DB
+    assert analysis_id
 
-    # Owner sees it in list, detail and stats.
     lst = client.get("/api/v1/history", headers=_headers(token_a))
     assert lst.status_code == 200
     assert lst.json()["total"] == 1 and lst.json()["items"][0]["id"] == analysis_id
@@ -80,12 +79,10 @@ def test_analyze_saves_history_and_owner_isolation(client, fake_db, xray):
     stats = client.get("/api/v1/history/stats", headers=_headers(token_a))
     assert stats.json()["total_scans"] == 1 and stats.json()["last_activity"]
 
-    # The other user sees none of it.
     assert client.get("/api/v1/history", headers=_headers(token_b)).json()["total"] == 0
     assert client.get(f"/api/v1/history/{analysis_id}", headers=_headers(token_b)).status_code == 404
     assert client.delete(f"/api/v1/history/{analysis_id}", headers=_headers(token_b)).status_code == 404
 
-    # Owner can delete; afterwards it is gone.
     assert client.delete(f"/api/v1/history/{analysis_id}", headers=_headers(token_a)).status_code == 200
     assert client.get(f"/api/v1/history/{analysis_id}", headers=_headers(token_a)).status_code == 404
     assert client.get("/api/v1/history/stats", headers=_headers(token_a)).json()["total_scans"] == 0
@@ -106,21 +103,20 @@ def test_analyze_stores_images_and_list_stays_light(client, fake_db, xray):
     assert analysis_id
 
     item = client.get("/api/v1/history", headers=_headers(token)).json()["items"][0]
-    assert "images" not in item  # list payloads stay light
+    assert "images" not in item
 
     detail = client.get(f"/api/v1/history/{analysis_id}", headers=_headers(token)).json()
     images = detail["images"]
     assert images and images["original"] and images["gradcam"]
 
     original = base64.b64decode(images["original"])
-    assert original[:3] == b"\xff\xd8\xff"  # JPEG
+    assert original[:3] == b"\xff\xd8\xff"
     with Image.open(BytesIO(original)) as im:
-        assert max(im.size) <= 1024  # downscaled for storage
+        assert max(im.size) <= 1024
 
     gradcam = base64.b64decode(images["gradcam"])
-    assert gradcam[:8] == b"\x89PNG\r\n\x1a\n"  # PNG
+    assert gradcam[:8] == b"\x89PNG\r\n\x1a\n"
 
-    # Each stored image respects the ~4 MB base64 guard.
     assert len(images["original"]) <= 4 * 1024 * 1024
     assert len(images["gradcam"]) <= 4 * 1024 * 1024
 
@@ -143,7 +139,6 @@ def test_stored_document_is_single_copy(client, fake_db, xray):
         assert dup not in doc
     assert set(doc["image"]) == {"width", "height", "format"}
 
-    # The single stored payload is the complete analyze result.
     assert doc["result"]["predictions"] == r.json()["predictions"]
     assert doc["result"]["findings"] == r.json()["findings"]
     assert doc["result"]["report"]["provider"] == r.json()["report"]["provider"]
@@ -159,12 +154,11 @@ def test_update_profile_name(client, fake_db):
     )
     assert r.status_code == 200, r.text
     assert r.json()["name"] == "Ahsan A."
-    assert r.json()["email"] == REGISTER["email"]  # email untouched by a name-only save
+    assert r.json()["email"] == REGISTER["email"]
 
     me = client.get("/api/v1/auth/me", headers=_headers(token))
     assert me.json()["name"] == "Ahsan A."
 
-    # Blank names are rejected; unauthenticated calls are rejected.
     assert client.patch(
         "/api/v1/auth/me",
         json={"name": "   "},
@@ -180,14 +174,10 @@ def test_update_profile_does_not_require_password(client, fake_db):
     token = _register(client).json()["access_token"]
     url = "/api/v1/auth/me"
 
-    # Detail updates are authorised by the session alone: no password is
-    # sent, and the change goes through.
     r = client.patch(url, json={"name": "No Password Needed"}, headers=_headers(token))
     assert r.status_code == 200, r.text
     assert r.json()["name"] == "No Password Needed"
 
-    # A stray current_password in the body is not part of the contract —
-    # it neither authorises nor blocks the update.
     r = client.patch(
         url,
         json={"name": "Still Fine", "current_password": "not-the-password"},
@@ -214,7 +204,6 @@ def test_update_profile_email_change(client, fake_db):
     me = client.get("/api/v1/auth/me", headers=_headers(token))
     assert me.json()["email"] == "new-address@example.com"
 
-    # The old email no longer signs in; the new one does (same password).
     assert client.post("/api/v1/auth/login", json={"email": REGISTER["email"], "password": REGISTER["password"]}).status_code == 401
     login = client.post("/api/v1/auth/login", json={"email": "new-address@example.com", "password": REGISTER["password"]})
     assert login.status_code == 200 and login.json()["user"]["email"] == "new-address@example.com"
@@ -233,7 +222,7 @@ def test_update_profile_duplicate_email_rejected(client, fake_db):
     assert r.status_code == 400 and "Email is already in use" in r.json()["detail"]
 
     me = client.get("/api/v1/auth/me", headers=_headers(token))
-    assert me.json()["email"] == REGISTER["email"]  # unchanged
+    assert me.json()["email"] == REGISTER["email"]
 
 
 def test_update_profile_invalid_email_rejected(client, fake_db):
@@ -246,15 +235,13 @@ def test_update_profile_invalid_email_rejected(client, fake_db):
     assert r.status_code == 400 and "valid email" in r.json()["detail"]
 
     me = client.get("/api/v1/auth/me", headers=_headers(token))
-    assert me.json()["email"] == REGISTER["email"]  # unchanged
+    assert me.json()["email"] == REGISTER["email"]
 
 
 def test_change_password_flow(client, fake_db):
     token = _register(client).json()["access_token"]
     url = "/api/v1/auth/change-password"
 
-    # Wrong current password, too-short new password, and same-as-current
-    # are all rejected without changing anything.
     r = client.post(url, json={"current_password": "not-the-password", "new_password": "newpassword456"}, headers=_headers(token))
     assert r.status_code == 400 and "Current password is incorrect" in r.json()["detail"]
     assert client.post(url, json={"current_password": REGISTER["password"], "new_password": "short"}, headers=_headers(token)).status_code == 400
@@ -264,7 +251,6 @@ def test_change_password_flow(client, fake_db):
     r = client.post(url, json={"current_password": REGISTER["password"], "new_password": "newpassword456"}, headers=_headers(token))
     assert r.status_code == 200 and r.json()["changed"] is True
 
-    # Old password no longer logs in; the new one does.
     assert client.post("/api/v1/auth/login", json={"email": REGISTER["email"], "password": REGISTER["password"]}).status_code == 401
     assert client.post("/api/v1/auth/login", json={"email": REGISTER["email"], "password": "newpassword456"}).status_code == 200
 
@@ -279,9 +265,8 @@ def test_history_thumbnail_serves_uploaded_image(client, fake_db, xray):
     thumb = client.get(f"/api/v1/history/{analysis_id}/thumbnail", headers=_headers(token_a))
     assert thumb.status_code == 200
     assert thumb.headers["content-type"] == "image/jpeg"
-    assert thumb.content[:3] == b"\xff\xd8\xff"  # the stored original upload, as JPEG
+    assert thumb.content[:3] == b"\xff\xd8\xff"
 
-    # Owner-only, and unknown ids 404.
     assert client.get(f"/api/v1/history/{analysis_id}/thumbnail", headers=_headers(token_b)).status_code == 404
     assert client.get("/api/v1/history/656565656565656565656565/thumbnail", headers=_headers(token_a)).status_code == 404
     assert client.get(f"/api/v1/history/{analysis_id}/thumbnail").status_code == 401
@@ -331,7 +316,6 @@ def test_analyze_fails_and_stores_nothing_when_llm_down(client, fake_db, xray, m
     def boom(*a, **k):
         raise ConnectionError("connection refused — Ollama is off")
 
-    # This test's own patch wins over the conftest stub.
     monkeypatch.setattr("app.generation.generators.httpx.post", boom)
 
     token = _register(client).json()["access_token"]
@@ -340,7 +324,6 @@ def test_analyze_fails_and_stores_nothing_when_llm_down(client, fake_db, xray, m
     detail = r.json()["detail"]
     assert "Ollama" in detail and "No report was generated" in detail
 
-    # Nothing was stored for anyone.
     assert fake_db[settings.mongodb_db].analyses.count_documents({}) == 0
     assert client.get("/api/v1/history", headers=_headers(token)).json()["total"] == 0
     assert client.get("/api/v1/history/stats", headers=_headers(token)).json()["total_scans"] == 0

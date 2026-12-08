@@ -3,12 +3,6 @@
 import { useState } from "react";
 import { Eye, EyeOff, Lock } from "lucide-react";
 
-/**
- * Password field in the MedVision auth style: lock icon on the left and a
- * show/hide eye toggle on the right. The toggle is type="button" so it never
- * submits the form. Focus shows a single orange border — no ring, no
- * outline (see the field rule in globals.css).
- */
 export default function PasswordInput({
   id,
   value,

@@ -2,24 +2,6 @@
 
 import { useEffect } from "react";
 
-/**
- * Shared page scroll lock — the mechanism behind the app's popup rule:
- * while ANY popup or overlay is open, the page behind it must not
- * scroll (and the popup's backdrop keeps it non-interactive).
- *
- * Technique: the body is taken out of flow (position: fixed, offset by
- * the current scroll position, so the page looks exactly as it did)
- * and overflow is hidden on the root element. `overflow: hidden` alone
- * is NOT enough — a hidden-overflow box stays scrollable
- * programmatically — but with the body fixed, the document has no
- * scrollable overflow left, so neither wheel/touch input nor
- * window.scrollTo can move the page. On release every saved style is
- * restored and the scroll position is put back.
- *
- * Locks are reference-counted at module level, so stacked or nested
- * popups compose correctly: the page stays locked until the LAST open
- * popup closes.
- */
 type SavedBodyStyle = {
   position: string;
   top: string;
@@ -59,8 +41,6 @@ function acquireScrollLock() {
     body.style.right = "0";
     body.style.width = "100%";
     body.style.overflow = "hidden";
-    // Keep the layout from widening into the space the (now hidden)
-    // scrollbar occupied.
     if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
   }
   lockCount += 1;
@@ -86,7 +66,6 @@ function releaseScrollLock() {
   }
 }
 
-/** Lock page scrolling while `active` is true. */
 export function useScrollLock(active: boolean) {
   useEffect(() => {
     if (!active) return;
@@ -95,11 +74,6 @@ export function useScrollLock(active: boolean) {
   }, [active]);
 }
 
-/**
- * Lock page scrolling for as long as this component is mounted. Lets
- * server components (e.g. the BrandLoader loading screen) hold the
- * lock without becoming client components themselves.
- */
 export function ScrollLock() {
   useScrollLock(true);
   return null;

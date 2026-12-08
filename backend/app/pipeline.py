@@ -12,7 +12,7 @@ def _query(label: str) -> str:
 
 
 def analyze(service, retriever, generator, settings, image: Image.Image) -> dict:
-    with service.lock:  # bundle cannot be swapped mid-request
+    with service.lock:
         result = predict(service.bundle, image)
 
     preds = result["predictions"]

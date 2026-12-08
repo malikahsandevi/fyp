@@ -3,18 +3,6 @@
 import { useId, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-/**
- * Custom collapsible card — replaces the native <details>/<summary> used
- * for each finding's retrieved evidence, so the disclosure control is
- * built in the site's own design (card surface + rotating lucide chevron)
- * instead of the browser's default disclosure marker.
- * Open state matches the old details styling: white card + soft shadow;
- * closed state keeps the grey resting surface.
- *
- * Controlled: the parent owns the open state so the evidence list behaves
- * as an FAQ accordion — opening one finding's sources closes the others;
- * only one is ever open at a time.
- */
 export default function EvidenceDisclosure({
   title,
   open,

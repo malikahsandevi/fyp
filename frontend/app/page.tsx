@@ -10,7 +10,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import UploadZone from "@/components/UploadZone";
 
-/* Key Features — V4 Bento Grid: varied card sizes, one consistent rhythm. */
 const features = [
   {
     Icon: Zap,
@@ -40,7 +39,6 @@ const features = [
   },
 ];
 
-/* The real analysis pipeline, as implemented in the backend. */
 const steps = [
   { Icon: UploadCloud, label: "Upload X-Ray" },
   { Icon: Layers, label: "Preprocessing" },
@@ -56,14 +54,11 @@ const heroFacts = [
 ];
 
 export default function Home() {
-  // With prefers-reduced-motion, nothing starts hidden and nothing moves:
-  // every motion element below gets initial={false} and renders statically.
   const reduce = useReducedMotion();
   return (
     <div className="min-h-screen">
       <Header />
       <main>
-        {/* HERO — V3 Modern SaaS, V12 accents on the visual only */}
         <section className="relative overflow-hidden bg-gradient-to-b from-[#FFF7ED] via-[#FFFBF4] to-white dark:from-[#16233C] dark:via-[#0E1930] dark:to-[#0B1220]">
           <div className="dotgrid pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-60 [mask-image:linear-gradient(to_left,black,transparent)] lg:block" aria-hidden="true" />
           <div className="pointer-events-none absolute -left-28 top-48 h-80 w-80 rounded-full bg-[#FDEBD7] blur-3xl dark:bg-[#F97316]/10" aria-hidden="true" />
@@ -111,8 +106,6 @@ export default function Home() {
               <div className="absolute left-1/2 top-1/2 h-[115%] w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDEBD7]/80 blur-2xl dark:bg-[#F97316]/10" aria-hidden="true" />
               <div className="hero-frame-breathe relative rotate-[2.5deg] rounded-[24px] bg-[#0F1E33] p-2.5 shadow-[0_36px_70px_-28px_rgba(15,30,51,0.55)] ring-1 ring-white/10" style={{ boxShadow: "0 36px 70px -28px rgba(15,30,51,0.55), 0 24px 60px -20px rgba(249,115,22,0.45)" }}>
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[#0b0e13]">
-                  {/* Real chest radiograph (Wikimedia Commons sample set) — shown
-                      as-is: no colour overlays, no drawn elements on the image. */}
                   <img src="/images/hero-xray.jpg" alt="Chest X-ray in the Med Vision AI analysis frame" className="h-full w-full object-cover" />
                   <span className="hero-scanline" aria-hidden="true" />
                 </div>
@@ -143,7 +136,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* KEY FEATURES — V4 Bento Grid */}
         <section id="features" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8 lg:py-24">
           <div className="flex items-center justify-center gap-4">
             <span className="h-px w-14 bg-gradient-to-r from-transparent to-[#F97316]" />
@@ -177,7 +169,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* HOW IT WORKS — the real pipeline */}
         <section className="border-y border-[#E5E7EB] bg-[#F9FAFB] dark:border-[#26334E] dark:bg-[#0F1E33]">
           <div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
             <div className="text-center">
@@ -208,7 +199,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* TRY IT NOW */}
         <section id="analyze" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8">
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 28 }}
@@ -239,7 +229,6 @@ export default function Home() {
           </motion.div>
         </section>
 
-        {/* ABOUT */}
         <section id="about" className="mx-auto grid max-w-7xl scroll-mt-24 items-center gap-12 px-5 pb-24 lg:grid-cols-2 lg:px-8">
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 26 }}

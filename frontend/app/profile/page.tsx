@@ -12,24 +12,6 @@ import { api, type AuthUser } from "@/lib/api";
 import { getToken, updateStoredUser } from "@/lib/auth";
 import { formatDisplayDate, formatMemberSince, initialsOf } from "@/lib/utils";
 
-/**
- * Profile page — the signed-in user's own account, every value from the
- * backend: identity from GET /api/v1/auth/me, activity from
- * GET /api/v1/history/stats (MongoDB). Each fact is shown ONCE, all in
- * the left identity panel: name + member-since up top, then email +
- * status + user ID, and the motto box last. The page is also the
- * account self-service point, in ONE combined block: Edit Details —
- * name AND sign-in email (PATCH /api/v1/auth/me; the signed-in session
- * authorises detail saves, no password is asked) — and a Change
- * Password action that expands in place to reveal the current / new /
- * confirm password fields, all empty (POST /api/v1/auth/change-password;
- * the current password is verified server-side there). The block's
- * two buttons merge into one joined pair when password mode opens;
- * the button elements never remount, only their gap and labels change.
- *
- * Signed-out visitors are NOT redirected away: they see a sign-in prompt
- * with Login / Sign Up actions right here.
- */
 const ACTIONS = [
   { label: "Upload X-Ray", description: "Run a new chest X-ray analysis", href: "/#analyze", icon: CloudUpload },
   { label: "View History", description: "See the analyses saved to your account", href: "/history", icon: History },
@@ -66,11 +48,6 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
 export default function ProfilePage() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
-  // Combined Edit Details & Password block. One form, two modes:
-  // "edit" shows name + email only and saves them with no password
-  // asked; "password" reveals the current / new / confirm password
-  // fields together, always empty. The mode switch only changes
-  // state — the two action buttons stay mounted throughout.
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [currentPw, setCurrentPw] = useState("");
@@ -92,8 +69,6 @@ export default function ProfilePage() {
         setEditName(me.name);
         setEditEmail(me.email);
       } catch (e) {
-        // api.request clears a stale/expired session on 401 — in that case
-        // simply show the signed-out state instead of an error.
         if (!getToken()) {
           setState({ kind: "signedOut" });
         } else {
@@ -125,7 +100,7 @@ export default function ProfilePage() {
       setState((s) => (s.kind === "ready" ? { ...s, user: updated } : s));
       setEditName(updated.name);
       setEditEmail(updated.email);
-      updateStoredUser(updated); // header chip picks the new name up at once
+      updateStoredUser(updated);
       setFeedback({
         ok: true,
         message: emailChanged
@@ -163,7 +138,7 @@ export default function ProfilePage() {
       setCurrentPw("");
       setNewPw("");
       setConfirmPw("");
-      setPwMode(false); // collapse back to edit mode
+      setPwMode(false);
       setFeedback({ ok: true, message: "Your password has been changed. Use it the next time you log in." });
     } catch (err) {
       setFeedback({ ok: false, message: err instanceof Error ? err.message : "Could not change your password." });
@@ -172,8 +147,6 @@ export default function ProfilePage() {
     }
   }
 
-  /** The single form's submit always triggers the primary (left) button:
-   *  Save in edit mode, Save Password in password mode. */
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (pwMode) void savePassword();
@@ -182,8 +155,6 @@ export default function ProfilePage() {
 
   function enterPasswordMode() {
     setFeedback(null);
-    // The password fields always appear empty — nothing typed earlier
-    // (in either mode) is carried into them.
     setCurrentPw("");
     setNewPw("");
     setConfirmPw("");
@@ -247,9 +218,6 @@ export default function ProfilePage() {
 
         {state.kind === "ready" && user && (
           <Reveal className="mt-9 grid items-start gap-6 lg:grid-cols-3">
-            {/* Identity panel — every account fact lives here, nowhere else:
-                name + member-since up top, email / status / user ID below,
-                and the motto box last */}
             <section className="card relative flex flex-col items-center overflow-hidden px-7 pb-7 text-center">
               <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-[#FDEBD7] dark:from-[#F97316]/15 dark:via-[#F97316]/10 dark:to-[#F97316]/5" aria-hidden="true" />
               <span className="relative mt-10 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-3xl font-black text-white shadow-[0_16px_34px_-12px_rgba(249,115,22,0.95)] ring-4 ring-white dark:ring-[#14213D]">
@@ -275,7 +243,6 @@ export default function ProfilePage() {
                   <dd className="mt-1 break-all font-mono text-[13px] font-semibold leading-relaxed text-[#111827] dark:text-[#F3F4F6]">{user.id}</dd>
                 </div>
               </dl>
-              {/* Motto box — the last element of the identity panel */}
               <div className="mt-6 w-full">
                 <div className="rounded-[20px] bg-gradient-to-br from-[#FFF7ED] to-[#FDEBD7] px-5 py-6 ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
                   <HeartPulse size={34} className="mx-auto text-[#F97316]" strokeWidth={1.7} />
@@ -287,7 +254,6 @@ export default function ProfilePage() {
             </section>
 
             <div className="space-y-6 lg:col-span-2">
-              {/* Stats row — from this account's server-side history */}
               <section className="grid gap-6 sm:grid-cols-2">
                 <div className="card card-hover flex items-center gap-5 p-6">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] text-[#F97316] ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
@@ -311,7 +277,6 @@ export default function ProfilePage() {
                 </div>
               </section>
 
-              {/* ONE combined self-service block: Edit Details + Change Password */}
               <section className="card p-7 sm:p-8">
                 <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316] ring-1 ring-[#FFEDD5] dark:bg-[#F97316]/10 dark:ring-[#F97316]/25">
@@ -372,12 +337,6 @@ export default function ProfilePage() {
                     </>
                   )}
                   <FeedbackLine feedback={feedback} />
-                  {/* The action pair. These two buttons NEVER remount: in
-                      edit mode they sit apart as Save / Change Password;
-                      in password mode the container gap animates to zero
-                      and the inner corners square off, merging them into
-                      one joined pair labelled Save Password / Cancel.
-                      Only the gap, radii and label text change. */}
                   <div className="flex pt-1" style={{ gap: pwMode ? 0 : 12, transition: "gap 300ms ease" }}>
                     <button
                       type="submit"
@@ -408,7 +367,6 @@ export default function ProfilePage() {
                 </form>
               </section>
 
-              {/* Quick actions — two cards filling the row */}
               <section className="card p-7 sm:p-8">
                 <h2 className="text-xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">Quick Actions</h2>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">

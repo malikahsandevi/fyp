@@ -6,11 +6,6 @@ import Footer from "@/components/Footer";
 import BrandSpinner from "@/components/BrandSpinner";
 import { api, type ModelInfo, type ModelVersion } from "@/lib/api";
 
-/**
- * Models & Knowledge page — functionality from the original MedVision
- * frontend (model registry activate/reload, knowledge re-index),
- * restyled to the new design with top navigation.
- */
 export default function ModelsPage() {
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [versions, setVersions] = useState<ModelVersion[]>([]);

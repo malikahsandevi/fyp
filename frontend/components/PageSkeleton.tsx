@@ -1,12 +1,6 @@
 import Header from "./Header";
 import Footer from "./Footer";
 
-/**
- * Instant page frame shown by the route-level loading.tsx files the
- * moment a navigation starts, so a click never leaves the user staring
- * at the previous page while the next page's code/data loads. Shapes
- * roughly mirror each page's real layout; colours follow the theme.
- */
 function Bar({ className = "" }: { className?: string }) {
   return (
     <div

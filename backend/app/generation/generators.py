@@ -78,17 +78,10 @@ class LLMGenerator:
         findings_block = "\n".join(lines) if lines else "No finding exceeded its reporting threshold on this study."
         passages_block = "\n".join(f"[{i + 1}] {p}" for i, p in enumerate(passages)) if passages else "No context passages were retrieved for this study."
         user = "Findings:\n" + findings_block + "\n\nContext passages:\n" + passages_block
-        # max_tokens caps a runaway generation (measured reports are ~240
-        # tokens, worst case ~360 — see config.py) without ever truncating a
-        # normal report; keep_alive asks Ollama to keep the model loaded in
-        # RAM between analyzes so the next request skips the reload.
         payload = {"model": self.model, "temperature": 0, "max_tokens": self.max_tokens, "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]}
         if self.keep_alive:
             payload["keep_alive"] = self.keep_alive
         try:
-            # trust_env=False: the base URL is operator-configured (usually a
-            # local Ollama) — ambient HTTP_PROXY env vars must never hijack or
-            # break report generation.
             resp = httpx.post(
                 f"{self.base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self.api_key}"},
@@ -100,7 +93,7 @@ class LLMGenerator:
             text = resp.json()["choices"][0]["message"]["content"].strip()
             if not text:
                 raise ValueError("the LLM returned an empty report")
-        except Exception as exc:  # network, auth, bad payload, empty text...
+        except Exception as exc:
             raise GeneratorUnavailableError(
                 "AI report generation is unavailable: the Generative AI model "
                 f"(Ollama at {self.base_url}, model '{self.model}') could not produce a report "
@@ -131,7 +124,6 @@ def build_generator(settings):
         settings.llm_api_key,
         settings.llm_model,
         timeout=settings.llm_timeout,
-        # getattr: minimal settings doubles (tests) predate these fields.
         max_tokens=getattr(settings, "llm_max_tokens", 768),
         keep_alive=getattr(settings, "llm_keep_alive", "30m"),
     )

@@ -16,15 +16,11 @@ def test_retrieval_finds_matching_doc_and_respects_threshold():
     assert r.build(KB) > 10
     hits = r.search("Cardiomegaly", 2, 0.15, label="Cardiomegaly")
     assert hits and hits[0]["title"] == "Cardiomegaly"
-    assert r.search("cardiomegaly", 1, 0.15)[0]["title"] == "Cardiomegaly"  # works even without label tag
+    assert r.search("cardiomegaly", 1, 0.15)[0]["title"] == "Cardiomegaly"
     assert r.search("quantum chromodynamics lattice", 2, 0.15) == []
 
 
 def test_llm_generator_flags_manual_review_without_context():
-    # httpx.post is stubbed by the autouse conftest fixture, so the report
-    # text is the stub's — what matters here is the generator's own
-    # bookkeeping: a finding with no retrieved context (and an empty
-    # findings list) must be marked as requiring manual review.
     g = LLMGenerator("http://localhost:11434/v1", "ollama", "phi3.5")
     out = g.generate([{"label": "Mass", "score": 0.9, "threshold": 0.5, "flagged": True, "contexts": []}])
     assert out["provider"] == "llm:phi3.5"
@@ -68,8 +64,6 @@ def test_sentence_transformers_path_with_fake_embedder(monkeypatch):
 
 
 def test_broken_sentence_transformers_falls_back_to_tfidf(monkeypatch):
-    # None in sys.modules makes `from sentence_transformers import ...` raise
-    # ImportError, simulating the package/weights being unavailable.
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     r = Retriever("sentence-transformers", "missing-model")
     assert r.build(KB) > 10

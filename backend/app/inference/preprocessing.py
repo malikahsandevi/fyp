@@ -56,7 +56,6 @@ def _clahe(gray: np.ndarray, clip_limit: float = _CLAHE_CLIP_LIMIT, grid: tuple[
             denom = max(1.0, float(cdf[-1]) - cdf_min)
             luts[i, j] = np.clip((cdf - cdf_min) / denom, 0.0, 1.0) * 255.0
 
-    # Bilinear interpolation between the four nearest tile LUTs per pixel.
     ys = (np.arange(padded.shape[0], dtype=np.float32) + 0.5) / tile_h - 0.5
     xs = (np.arange(padded.shape[1], dtype=np.float32) + 0.5) / tile_w - 0.5
     y0 = np.floor(ys).astype(int)
@@ -102,7 +101,7 @@ def preprocess_image(image: Image.Image, config: dict):
         try:
             rgb = enhance_image(rgb)
         except Exception:
-            rgb = image.convert("RGB")  # fall back: enhancement never blocks inference
+            rgb = image.convert("RGB")
     pipeline = transforms.Compose([
         transforms.Resize((int(size[0]), int(size[1])), interpolation=_INTERP.get(config.get("resize_interpolation", "bilinear"), InterpolationMode.BILINEAR)),
         transforms.ToTensor(),

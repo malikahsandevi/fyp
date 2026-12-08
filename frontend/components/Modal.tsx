@@ -3,22 +3,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useScrollLock } from "@/lib/useScrollLock";
 
-/**
- * Shared modal wrapper — every popup in the app follows the same rule:
- * while a popup is open, the page behind it is NOT interactive and does
- * NOT scroll, and clicking outside the popup (on its backdrop) closes
- * it. Escape closes it too.
- *
- * How the rule is enforced:
- * - The backdrop is a fixed, full-viewport layer above the page, so
- *   every pointer event aimed at the page lands on it instead.
- * - useScrollLock freezes page scrolling for as long as the modal is
- *   open (reference-counted, so stacked modals stay locked until the
- *   last one closes).
- * - A click closes ONLY when it lands on the backdrop itself — clicks
- *   inside the panel never close it.
- * - The panel itself scrolls when its content overflows.
- */
 export default function Modal({
   open,
   onClose,
@@ -28,7 +12,6 @@ export default function Modal({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Accessible name for the dialog (aria-label). */
   label: string;
   children: ReactNode;
   panelClassName?: string;

@@ -1,16 +1,5 @@
 import Logo from "./Logo";
 
-/**
- * Inline brand loading indicator — the small-context form of BrandLoader:
- * the same MedVision mark with its ECG line drawing itself on a loop
- * (CSS .brand-ecg-line), plus, at section level, the same slim orange
- * indeterminate bar that sweeps under the full-screen loader.
- *
- * This is the ONLY spinner-style indicator in the app: buttons use the
- * bare mark (size ~16–20), section/page waits add the bar. Under
- * prefers-reduced-motion the ECG animation stops and the static mark
- * remains (handled by the reduce block in globals.css).
- */
 export default function BrandSpinner({
   size = 40,
   bar = false,

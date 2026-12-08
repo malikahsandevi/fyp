@@ -55,8 +55,7 @@ class TfidfEmbedder:
 
 class SentenceTransformerEmbedder:
     def __init__(self, model_name: str):
-        from sentence_transformers import SentenceTransformer  # optional dependency
-        # For a local folder path, report just the folder name in stats.
+        from sentence_transformers import SentenceTransformer
         self.name = Path(model_name).name if Path(model_name).is_dir() else model_name
         self._model = SentenceTransformer(model_name)
 
@@ -87,7 +86,6 @@ class Retriever:
         self._matrix = np.zeros((0, 0), dtype=np.float32)
         self._query_cache: dict[str, np.ndarray] = {}
 
-    # ---- indexing -----------------------------------------------------------
     @staticmethod
     def _parse(path: Path) -> list[Chunk]:
         raw = path.read_text(encoding="utf-8")
@@ -112,14 +110,6 @@ class Retriever:
             chunks.append(buf)
         return [Chunk(f"{path.stem}#{i}", title, meta.get("source", path.name), labels, c) for i, c in enumerate(chunks)]
 
-    # ---- embedding-matrix disk cache --------------------------------------
-    # Encoding the knowledge base is pure CPU work whose result depends only
-    # on the embedder identity + the chunk texts, so the matrix is cached on
-    # disk (float32 round-trips losslessly — retrieval scores are identical)
-    # and backend restarts skip the re-encode. The embedder itself is still
-    # constructed/fitted on every build: it is needed to encode queries. Any
-    # cache problem silently falls back to a fresh encode — the cache can
-    # never break a build.
     _CACHE_FILE = Path(__file__).resolve().parents[2] / ".embedding_cache.npz"
 
     def _cache_key(self, embedder, chunks: list[Chunk]) -> str:
@@ -141,12 +131,12 @@ class Retriever:
                 if str(z["key"]) == key and z["matrix"].shape[0] == len(texts):
                     return np.asarray(z["matrix"], dtype=np.float32)
         except Exception:
-            pass  # missing/corrupt/stale cache: encode fresh below
+            pass
         matrix = embedder.encode(texts)
         try:
             np.savez(self._CACHE_FILE, matrix=matrix, key=np.array(key))
         except Exception:
-            pass  # the cache is an optimization only
+            pass
         return matrix
 
     def build(self, kb_dir: Path) -> int:
@@ -162,39 +152,31 @@ class Retriever:
                 candidate.fit(texts)
                 matrix = self._matrix_for(candidate, texts, chunks)
                 embedder = candidate
-            except Exception as exc:  # package or weights unavailable: degrade, never crash
+            except Exception as exc:
                 print(f"[rag] WARNING: sentence-transformers embedder unavailable ({exc!r}); "
                       "falling back to TF-IDF retrieval.", flush=True)
         if embedder is None:
             embedder = TfidfEmbedder()
             embedder.fit(texts)
             matrix = self._matrix_for(embedder, texts, chunks)
-        # swap in atomically; cached query vectors belong to the old index
         self._embedder, self._matrix, self.chunks = embedder, matrix, chunks
         self._query_cache = {}
         return len(chunks)
 
-    # ---- search -------------------------------------------------------------
     def search(self, query: str, top_k: int, min_score: float, label: str | None = None) -> list[dict]:
         if not self.chunks or self._embedder is None:
             return []
-        # Query embeddings are cached verbatim: analyze() only ever queries
-        # the 14 class labels, so after the first study every retrieval is a
-        # dict hit — and the cached vector is the exact one encode() produced,
-        # so results are bit-identical to re-encoding every time.
         q = self._query_cache.get(query)
         if q is None:
             q = self._embedder.encode([query])[0]
             self._query_cache[query] = q
-        scores = self._matrix @ q  # unit vectors => cosine similarity
-        # Hybrid ranking: documents tagged with the finding's label rank first.
-        # The reported/thresholded value stays the pure cosine similarity.
+        scores = self._matrix @ q
         boost = np.array([0.5 if label and label in c.labels else 0.0 for c in self.chunks], dtype=np.float32)
         order = np.argsort(-(scores + boost))[:top_k]
         out = []
         for i in order:
             if float(scores[i]) < min_score:
-                continue  # below threshold: never passed to the generator
+                continue
             c = self.chunks[int(i)]
             out.append({"doc_id": c.doc_id, "title": c.title, "source": c.source, "text": c.text, "score": round(float(scores[i]), 4)})
         return out

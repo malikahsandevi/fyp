@@ -33,8 +33,6 @@ def test_rejects_bad_upload(client, auth_headers):
 
 
 def test_hot_swap_new_version_without_code_change(client, registry, xray, auth_headers):
-    # The shipped registry already contains v1 and v2; the swap test adds a
-    # third folder (a copy of v1) exactly the way a future model would ship.
     shutil.copytree(registry / "v1", registry / "v9")
     cfg = json.loads((registry / "v9" / "config.json").read_text())
     cfg["description"] = "copy for swap test"

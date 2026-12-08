@@ -18,11 +18,6 @@ import { downloadReport } from "@/lib/report";
 type Filter = "All Results" | "Normal" | "Abnormal";
 const PAGE_SIZE = 5;
 
-/**
- * Page-number sequence with ellipses, mirroring the e-commerce admin's
- * table pagination: all pages when there are few; otherwise a window
- * around the current page with the first and last page always shown.
- */
 function paginationRange(current: number, total: number): (number | "…")[] {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
   if (current <= 2) return [1, 2, 3, 4, "…", total];
@@ -31,9 +26,6 @@ function paginationRange(current: number, total: number): (number | "…")[] {
   return [1, "…", current - 1, current, current + 1, "…", total];
 }
 
-/** Row thumbnail: the X-ray the user actually uploaded for this analysis
- *  (served by the backend from the stored record image). Records saved
- *  before image persistence have none — those keep the placeholder. */
 function HistoryThumb({ id, fileName }: { id: string; fileName: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -101,14 +93,10 @@ export default function HistoryPage() {
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pageItems = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Never strand the reader on a page that no longer exists — e.g. after
-  // deleting the last entry of the last page, fall back to the new last
-  // page instead of showing an empty list.
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
 
-  /** Page changes also return the reader to the top of the list. */
   function goToPage(n: number) {
     const target = Math.min(Math.max(1, n), pageCount);
     setPage(target);
@@ -251,10 +239,6 @@ export default function HistoryPage() {
             </div>
 
             {visible.length > PAGE_SIZE && (
-              /* Pagination bar in the e-commerce admin's table style:
-                 "Showing X to Y of Z records" (numbers bold) on the left,
-                 Previous / numbered pages / Next on the right — rendered
-                 only when there is more than one page. */
               <div className="mt-8 flex flex-row flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-5 dark:border-[#26334E]">
                 <p className="shrink-0 text-center text-xs text-[#6B7280] dark:text-[#94A3B8] sm:text-left">
                   Showing{" "}
