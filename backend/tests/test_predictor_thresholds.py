@@ -1,17 +1,17 @@
 """Per-class decision thresholds (a model's config.json MAY ship
 validation-tuned class_thresholds; predict() must then flag each label
-against its own threshold. v2 ships them — its validation-tuned per-class
-thresholds were briefly replaced by a single global 0.5 on 2026-12-08 and
-restored the same day by the project owner's decision so the system
-matches the submitted documents — see EVALUATION.md Part 2. v1 ships
-none and uses its global threshold throughout.)
+against its own threshold. v2 no longer ships them — after a same-day
+round trip on 2026-12-08 (global 0.5, then a brief restoration of the
+tuned table to match the submitted documents), the project owner's
+final decision settled on a single global 0.5 for all classes, with the
+documents updated to match — see EVALUATION.md Part 2. v1 ships none
+and uses its global threshold throughout.)
 
 predict() must flag each label against ITS OWN threshold when the active
 model's config provides one, fall back to the config's global threshold
 otherwise, and let an explicit override win over both. A second test pins
-the shipped v2 registry to the restored tuned thresholds: the config
-carries the full per-class table, and the canonical sample flags exactly
-Cardiomegaly, Fibrosis, Mass and Atelectasis under it.
+the shipped v2 registry to the final global-0.5 rule: the config carries
+no per-class table, and the canonical sample flags exactly Cardiomegaly.
 """
 from pathlib import Path
 
@@ -60,30 +60,26 @@ def test_threshold_override_beats_per_class():
     assert all(p["threshold"] == 0.9 and p["flagged"] is False for p in out["predictions"])
 
 
-def test_shipped_v2_uses_tuned_per_class_thresholds():
+def test_shipped_v2_uses_global_threshold():
     service = ModelService(ROOT / "model_registry")
     bundle = service.load("v2")
-    # Owner decision 2026-12-08 (reversal): v2 ships its validation-tuned
-    # per-class thresholds again, matching the submitted documents.
+    # Owner's final decision 2026-12-08: v2 ships NO per-class thresholds;
+    # every class is judged against the single global 0.5, and all project
+    # documents were updated to describe that rule.
     tuned = bundle["config"].get("class_thresholds") or {}
-    assert tuned, "v2 must ship per-class thresholds"
-    assert tuned["Cardiomegaly"] == 0.65
-    assert tuned["Hernia"] == 0.10
-    assert tuned["Fibrosis"] == 0.20
+    assert tuned == {}, "v2 must ship an empty class_thresholds (global 0.5 rule)"
+    assert bundle["config"]["threshold"] == 0.5
     with Image.open(ROOT / "backend" / "tests" / "sample_xray.png") as im:
         out = predict(bundle, im.copy())
     by_label = {p["label"]: p for p in out["predictions"]}
-    # Each prediction reports its own class threshold, not the global one.
-    assert all(p["threshold"] == tuned[p["label"]] for p in out["predictions"])
-    # Canonical sample under the tuned thresholds: Cardiomegaly (0.9863 >=
-    # 0.65), Fibrosis (0.4041 >= 0.20), Mass (0.1581 >= 0.10) and
-    # Atelectasis (0.1560 >= 0.10) flag — exactly these four.
+    # Every prediction reports the global threshold.
+    assert all(p["threshold"] == 0.5 for p in out["predictions"])
+    # Canonical sample under the global 0.5 rule: only Cardiomegaly
+    # (0.9863 >= 0.5) flags; Fibrosis (0.4041), Mass (0.1581) and
+    # Atelectasis (0.1560) stay below the cut.
     assert by_label["Cardiomegaly"]["flagged"] is True
-    assert by_label["Fibrosis"]["flagged"] is True
+    assert by_label["Fibrosis"]["flagged"] is False
     # Predictions are reported in class order.
     assert [p["label"] for p in out["predictions"] if p["flagged"]] == [
-        "Atelectasis",
         "Cardiomegaly",
-        "Mass",
-        "Fibrosis",
     ]

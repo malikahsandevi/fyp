@@ -82,7 +82,7 @@ Proposal documents (proposal + presentation) are in `docs/`.
 medvision-ai-final/
 ├─ model_registry/      <- MODELS (alag attach hote hain, backend code se bahar)
 │   ├─ active.json         {"active_model": "v2"}
-│   ├─ v2/ config.json + model.pth   <- ACTIVE: naya trained model, per-class tuned thresholds
+│   ├─ v2/ config.json + model.pth   <- ACTIVE: naya trained model, single global 0.5 threshold
 │   └─ v1/ config.json + model.pth   <- pehla model (rollback ke liye mehfooz)
 ├─ backend/             <- FastAPI (Python)
 │   ├─ app/inference/      adapters, model service (hot-swap), predictor, Grad-CAM
@@ -258,18 +258,20 @@ Registry mein do trained models hain, dono DenseNet-121 / 14 classes
 
 - **v2 — ACTIVE.** Group ka naya trained model (14,881 records; held-out
   test par group ki supplied evaluation: macro AUROC 0.806 — tafseel
-  `EVALUATION.md` Part 2 mein). Threshold: validation-tuned **per-class
-  thresholds** (Cardiomegaly 0.65, Pneumonia 0.50, baqi 0.10–0.35) —
-  bilkul jaisay ye model ship hua tha. 2026-12-08 ko owner decision par
-  **single global 0.5** kuch dair ke liye ship hua tha, phir usi din
-  wapas le liya gaya taake system submitted documents (report, poster,
-  standee, presentation) se match kare, jin mein per-class thresholds hi
-  bayan hain — poori kahani EVALUATION.md Part 2 ki decision note mein
-  hai. Aik imaandar note: in kam thresholds par v2 bohat zyada findings
-  flag karta hai — Commons sanity set par 4 mein se 0 normal studies
-  saaf raheen (EVALUATION.md Part 2(b)); 0.5 wale tajarbay mein false
-  positives 49 → 17 hue thay aur normals 1/4 saaf hui thi (Part 2(c)) —
-  demo se pehle parh lein.
+  `EVALUATION.md` Part 2 mein). Threshold: **single global 0.5** — saari
+  14 classes ke liye aik hi threshold (owner ka final faisla, 2026-12-08;
+  usi din report, poster, standee aur presentation bhi isi rule ke
+  mutabiq update kar diye gaye). Model asal mein validation-tuned
+  **per-class thresholds** ke sath aya tha (Cardiomegaly 0.65, Pneumonia
+  0.50, baqi 0.10–0.35); 2026-12-08 ko pehle 0.5 ship hua, phir documents
+  se match karne ke liye per-class kuch dair wapas aya, aur aakhir mein
+  owner ne 0.5 ko hi final kar diya — poori kahani EVALUATION.md Part 2
+  ki decision note mein hai, aur tuned values wahan record ke tor par
+  mehfooz hain. Aik imaandar note: 0.5 par bhi v2 na-ashna
+  (out-of-distribution) tasveeron par kuch findings zyada flag kar sakta
+  hai — Commons sanity set par false positives tuned thresholds ke 49 ke
+  muqable mein 17 hue aur normals 1/4 saaf hui (EVALUATION.md Part 2(c))
+  — demo se pehle parh lein.
 - **v1 — retained.** Pehla model, single 0.5 threshold. **Rollback:** Models
   & Knowledge page par v1 ko `Activate` kar dein (ya
   `model_registry/active.json` mein `"active_model": "v1"` likh kar

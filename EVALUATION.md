@@ -16,13 +16,12 @@ ChestX-ray14 test split, and it must not be quoted as one.
   held-out test-set evaluation **supplied by the group with the model**,
   reported verbatim and attributed — it was not re-run here because their
   test set is not in this package; (b) the same 16-image Commons sanity
-  check run on v2 under the per-class thresholds it shipped with — and
-  ships with again since the 2026-12-08 reversal recorded below (raw
-  scores in `backend/evaluation/results_commons20_v2.json`), so the two
-  models can be compared on identical inputs; and (c) the same sanity
-  check under a single global 0.5, which was briefly the shipped rule on
-  2026-12-08 before the per-class thresholds were restored (raw scores
-  in `backend/evaluation/results_commons20_v2_global05.json`).
+  check run on v2 under the per-class thresholds it originally shipped
+  with (raw scores in `backend/evaluation/results_commons20_v2.json`), so
+  the two models can be compared on identical inputs; and (c) the same
+  sanity check under a single global 0.5 — the shipped rule since the
+  project owner's final decision on 2026-12-08, recorded below (raw
+  scores in `backend/evaluation/results_commons20_v2_global05.json`).
 
 ## Dataset
 
@@ -151,6 +150,21 @@ and its measurements as history. On the group's own test split it is
 therefore again the **tuned column of section (a) (P/R/F1/accuracy
 0.463/0.583/0.496/0.824)** that describes the shipped rule.
 
+**Final decision (same day, 2026-12-08).** The owner then settled the
+question for good in favour of the simpler rule: the **single global
+threshold of 0.5 for all 14 classes is the shipped configuration** —
+`class_thresholds` is empty again in `model_registry/v2/config.json` —
+and this time the documents were brought into line with the code: the
+FYP report, poster, standee and presentation were all updated the same
+day to describe the single-threshold rule instead of per-class
+thresholds. The tuned table above remains in this file as the historical
+record of how the model was originally delivered, and section (b) keeps
+its measurements; neither describes the shipped rule any longer. On the
+group's own test split it is the **fixed-0.5 column of section (a)
+(P/R/F1/accuracy 0.686/0.275/0.344/0.879)** that describes the shipped
+rule, and section (c) — the sanity check under the global 0.5 rule —
+describes the configuration now in force.
+
 ## (a) Supplied held-out test-set evaluation (group's own report)
 
 These numbers come from the `evaluation/` folder delivered with the model
@@ -232,20 +246,20 @@ images did not transfer. Anyone demoing v2 should expect more flagged
 findings per study than v1 produced, and the flagged list on an unfamiliar
 image should be treated with corresponding caution. This is a property of
 the model + its tuned thresholds, reported as measured — nothing was
-re-tuned or hidden. (It is also what motivated the brief 2026-12-08
-switch to the global 0.5 rule; (c) shows how much of it that fixed. The
-per-class thresholds were nevertheless restored the same day so the
-system matches the submitted documents — see the decision note in
-Part 2's introduction.)
+re-tuned or hidden. (It is also what motivated the 2026-12-08 switch to
+the global 0.5 rule; (c) shows how much of it that fixed. After a brief
+same-day restoration of the per-class thresholds, the owner settled
+finally on the global 0.5 rule with the documents updated to match —
+see the decision notes in Part 2's introduction.)
 
-## (c) The same sanity check under the global 0.5 threshold (briefly shipped 2026-12-08)
+## (c) The same sanity check under the global 0.5 threshold (the shipped rule — final decision 2026-12-08)
 
 Same images, same harness, same weights — only the decision rule changed:
 every class flagged at 0.5 (raw scores in
-`backend/evaluation/results_commons20_v2_global05.json`). This rule was
-shipped for part of 2026-12-08 and then reversed — the per-class tuned
-thresholds of section (b) are in force again (see the decision note
-above); this section is kept as the record of that experiment:
+`backend/evaluation/results_commons20_v2_global05.json`). This is the
+shipped configuration since the project owner's final decision on
+2026-12-08 (see the decision notes above); the per-class tuned
+thresholds of section (b) are preserved there as history:
 
 | Label | Positives | AUC | Accuracy | Precision | Recall | Specificity | F1 |
 |---|---|---|---|---|---|---|---|
@@ -287,17 +301,17 @@ on out-of-distribution images, not of the threshold choice; no threshold
 at or below 0.5 can remove it, and raising the global cut above ~0.92 to
 suppress it would also silence real findings. On the in-distribution
 side, the bundled sample and the cardiomegaly case flagged exactly the
-one strong finding each under this rule (next section). Despite these
-gains the owner restored the tuned thresholds the same day so the system
-matches the submitted documents; this rule remains a measured record,
-not the shipped configuration.
+one strong finding each under this rule (next section). The owner
+settled on this rule as the final configuration on 2026-12-08, with the
+project documents updated to describe it; the tuned thresholds remain
+recorded in section (b) as the model's original delivery state.
 
 ## Bundled sample X-ray — v2 (backend/tests/sample_xray.png)
 
 | Model | Top scores | Flagged |
 |---|---|---|
-| v2, tuned thresholds (shipped — restored 2026-12-08) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
-| v2, global 0.5 (briefly shipped 2026-12-08) | same scores | **Cardiomegaly only** |
+| v2, tuned thresholds (original delivery — superseded 2026-12-08) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
+| v2, global 0.5 (shipped — final decision 2026-12-08) | same scores | **Cardiomegaly only** |
 
 For comparison, on `05-cardiomegaly.jpg` v2 scores Cardiomegaly 98.93 %,
 Hernia 33.27 % and Fibrosis 28.96 % — all three flagged under the tuned
