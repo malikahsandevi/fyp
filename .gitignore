@@ -6,6 +6,13 @@ data/
 **/.venv/
 **/__pycache__/
 **/.pytest_cache/
+**/.mypy_cache/
+**/.turbo/
+**/out/
+*.pyc
+.DS_Store
+Thumbs.db
+*.swp
 .env
 frontend/.env.local
 *.zip

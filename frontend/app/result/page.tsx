@@ -4,11 +4,12 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  AlertTriangle, BookOpenText, CloudUpload, Download, Loader2, RotateCcw,
+  AlertTriangle, BookOpenText, CloudUpload, Download, RotateCcw,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
+import BrandSpinner from "@/components/BrandSpinner";
 import EvidenceDisclosure from "@/components/EvidenceDisclosure";
 import { api, humanize, type AnalyzeResult, type Prediction, type StoredImages } from "@/lib/api";
 import { getStoredUser, getToken, loginRedirect, type AuthUser } from "@/lib/auth";
@@ -183,9 +184,10 @@ function ResultContent() {
       setEntry(found);
       if (found) {
         setSelected(found.result.predictions[0]?.label ?? "");
-        // A single finding's evidence starts open (as before); with
-        // several findings the accordion starts fully closed.
-        setOpenFinding(found.result.findings.length === 1 ? found.result.findings[0].label : null);
+        // The evidence accordion always starts fully closed — the
+        // reader opens whichever finding's sources they want to see
+        // (FAQ behaviour), however many findings there are.
+        setOpenFinding(null);
         const lastFile = getLastFile();
         if (lastFile && lastFile.name === found.fileName) {
           setFile(lastFile);
@@ -241,7 +243,7 @@ function ResultContent() {
   if (loading) {
     return (
       <main className="mx-auto flex max-w-7xl items-center justify-center px-5 py-32">
-        <Loader2 className="animate-spin text-[#F97316]" size={32} />
+        <BrandSpinner size={46} bar label="Loading result…" />
       </main>
     );
   }
@@ -391,7 +393,8 @@ function ResultContent() {
                   }
                   overlay={
                     file && heatState === "loading" ? (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-semibold text-white">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-black/55 text-sm font-semibold text-white">
+                        <BrandSpinner size={34} label="Generating heatmap…" />
                         Generating heatmap…
                       </div>
                     ) : undefined
@@ -620,7 +623,7 @@ function ResultContent() {
           // download (once per label swap).
           style={{ minWidth: 238 }}
         >
-          {downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
+          {downloading ? <BrandSpinner size={20} /> : <Download size={20} />}
           {downloading ? "Preparing PDF…" : "Download Report"}
         </button>
         <Link href="/#analyze" className="btn-outline btn-lg">
@@ -638,7 +641,7 @@ export default function ResultPage() {
       <Suspense
         fallback={
           <main className="mx-auto flex max-w-7xl items-center justify-center px-5 py-32">
-            <Loader2 className="animate-spin text-[#F97316]" size={32} />
+            <BrandSpinner size={46} bar label="Loading result…" />
           </main>
         }
       >

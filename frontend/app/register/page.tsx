@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Mail, User, UserPlus } from "lucide-react";
+import { Mail, User, UserPlus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
+import BrandSpinner from "@/components/BrandSpinner";
 import Reveal from "@/components/Reveal";
 import PasswordInput from "@/components/PasswordInput";
 import { api } from "@/lib/api";
@@ -85,7 +86,7 @@ export default function RegisterPage() {
               <p className="mt-1.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Minimum 8 characters.</p>
             </div>
             <button type="submit" disabled={busy} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">
-              {busy ? <Loader2 className="animate-spin" size={18} /> : <UserPlus size={18} />}
+              {busy ? <BrandSpinner size={18} /> : <UserPlus size={18} />}
               {busy ? "Creating account…" : "Create Account"}
             </button>
           </form>

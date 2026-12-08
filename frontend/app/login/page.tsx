@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, LogIn, Mail } from "lucide-react";
+import { LogIn, Mail } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
+import BrandSpinner from "@/components/BrandSpinner";
 import PasswordInput from "@/components/PasswordInput";
 import Reveal from "@/components/Reveal";
 import { api } from "@/lib/api";
@@ -71,7 +72,7 @@ function LoginForm() {
             <PasswordInput id="password" required autoComplete="current-password" value={password} onChange={setPassword} placeholder="Your password" className={inputCls} />
           </div>
           <button type="submit" disabled={busy} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">
-            {busy ? <Loader2 className="animate-spin" size={18} /> : <LogIn size={18} />}
+            {busy ? <BrandSpinner size={18} /> : <LogIn size={18} />}
             {busy ? "Logging in…" : "Log In"}
           </button>
         </form>

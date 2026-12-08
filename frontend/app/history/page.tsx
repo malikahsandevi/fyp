@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, History, Loader2, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, History, Trash2 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import BrandSpinner from "@/components/BrandSpinner";
 import CustomSelect from "@/components/CustomSelect";
 import Reveal from "@/components/Reveal";
 import XrayVisual from "@/components/XrayVisual";
@@ -177,7 +178,7 @@ export default function HistoryPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-32">
-            <Loader2 className="animate-spin text-[#F97316]" size={32} />
+            <BrandSpinner size={46} bar label="Loading history…" />
           </div>
         ) : (
           <>
@@ -215,7 +216,7 @@ export default function HistoryPage() {
                         onClick={() => void handleDownload(r)}
                         className="flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-[#E5E7EB] bg-white px-5 dark:border-[#26334E] dark:bg-transparent py-2.5 text-sm font-bold text-[#374151] dark:text-[#CBD3E1] transition hover:border-[#F97316] hover:bg-[#FFF7ED] disabled:opacity-60 dark:hover:bg-[#F97316]/10"
                       >
-                        <Download size={16} className="text-[#F97316]" /> Download
+                        {busyId === r.id ? <BrandSpinner size={16} /> : <Download size={16} className="text-[#F97316]" />} Download
                       </button>
                       <button
                         type="button"
@@ -224,7 +225,7 @@ export default function HistoryPage() {
                         aria-label={`Delete analysis of ${r.file_name}`}
                         className="flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-[#E5E7EB] bg-white px-4 dark:border-[#26334E] dark:bg-transparent py-2.5 text-sm font-bold text-[#374151] dark:text-[#CBD3E1] transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-300 disabled:opacity-60"
                       >
-                        <Trash2 size={16} /> Delete
+                        {busyId === r.id ? <BrandSpinner size={16} /> : <Trash2 size={16} />} Delete
                       </button>
                     </div>
                   </Reveal>
