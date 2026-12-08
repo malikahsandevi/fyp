@@ -1,4 +1,4 @@
-# MedVision AI — Smart Chest X-Ray Analysis (FastAPI backend + Next.js frontend)
+# Med Vision AI – Intelligent Medical Image Analysis Assistant (FastAPI backend + Next.js frontend)
 
 Research/demo system. **Not for clinical diagnosis.**
 

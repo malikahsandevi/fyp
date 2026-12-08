@@ -30,7 +30,7 @@ export function LogoLockup({ light = false }: { light?: boolean }) {
     <span className="flex items-center gap-2.5">
       <Logo size={38} />
       <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-[#0F1E33] dark:text-white"}`}>
-        MedVision <span className="text-[#F97316]">AI</span>
+        Med Vision <span className="text-[#F97316]">AI</span>
       </span>
     </span>
   );

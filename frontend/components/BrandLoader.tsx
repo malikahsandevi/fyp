@@ -27,7 +27,7 @@ export default function BrandLoader() {
         <Logo size={96} animated />
       </div>
       <p className="mt-6 text-[26px] font-extrabold tracking-tight text-[#0F1E33] dark:text-white">
-        MedVision <span className="text-[#F97316]">AI</span>
+        Med Vision <span className="text-[#F97316]">AI</span>
       </p>
       <div
         className="mt-7 h-1 w-44 overflow-hidden rounded-full bg-[#FFEDD5] dark:bg-white/10"

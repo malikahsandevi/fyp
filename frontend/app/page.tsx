@@ -76,10 +76,10 @@ export default function Home() {
                 AI Powered · DenseNet-121
               </span>
               <h1 className="mt-6 text-5xl font-black leading-[1.04] tracking-tight text-[#111827] dark:text-[#F3F4F6] sm:text-6xl lg:text-[68px]">
-                MedVision <span className="text-gradient">AI</span>
+                Med Vision <span className="text-gradient">AI</span>
               </h1>
               <p className="mt-4 text-[26px] font-extrabold leading-snug tracking-tight text-[#111827] dark:text-[#F3F4F6] sm:text-[30px]">
-                Smart Chest X-Ray Analysis<br />with <span className="text-gradient">AI Power</span>
+                Intelligent Medical Image<br />Analysis <span className="text-gradient">Assistant</span>
               </p>
               <p className="mt-5 max-w-md text-[17px] leading-[1.65] text-[#374151] dark:text-[#CBD3E1]">
                 Upload a chest X-ray and get instant analysis with detailed insights — scored findings,
@@ -113,7 +113,7 @@ export default function Home() {
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[#0b0e13]">
                   {/* Real chest radiograph (Wikimedia Commons sample set) — shown
                       as-is: no colour overlays, no drawn elements on the image. */}
-                  <img src="/images/hero-xray.jpg" alt="Chest X-ray in the MedVision AI analysis frame" className="h-full w-full object-cover" />
+                  <img src="/images/hero-xray.jpg" alt="Chest X-ray in the Med Vision AI analysis frame" className="h-full w-full object-cover" />
                   <span className="hero-scanline" aria-hidden="true" />
                 </div>
                 <span className="absolute -left-3 -top-3 h-9 w-9 rounded-tl-[20px] border-l-4 border-t-4 border-[#F97316]" aria-hidden="true" />
@@ -264,10 +264,10 @@ export default function Home() {
           >
             <span className="eyebrow">About</span>
             <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-[#111827] dark:text-[#F3F4F6]">
-              About MedVision <span className="text-gradient">AI</span>
+              About Med Vision <span className="text-gradient">AI</span>
             </h2>
             <p className="mt-4 max-w-lg text-base leading-[1.7] text-[#374151] dark:text-[#CBD3E1]">
-              MedVision AI is an intelligent medical assistant that helps in early detection of chest
+              Med Vision AI is an intelligent medical image analysis assistant that helps in early detection of chest
               abnormalities using advanced AI technology.
             </p>
             <ul className="mt-6 space-y-3">

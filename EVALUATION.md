@@ -1,4 +1,4 @@
-# MedVision AI — Model Evaluation
+# Med Vision AI — Model Evaluation
 
 **What this is:** a small, fully reproducible **sanity-check evaluation** of the
 shipped models, run through the app's own inference path

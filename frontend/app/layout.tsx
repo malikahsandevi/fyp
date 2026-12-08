@@ -7,28 +7,28 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["40
 
 const SITE_URL = "https://medvision-iota.vercel.app";
 const SITE_DESCRIPTION =
-  "MedVision AI is an intelligent medical assistant that helps in early detection of chest abnormalities using advanced AI technology. Upload a chest X-ray and get instant analysis with detailed insights.";
+  "Med Vision AI – Intelligent Medical Image Analysis Assistant. It analyses a chest X-ray with a deep-learning model, scores 14 thoracic findings, explains each prediction with Grad-CAM heatmaps, and drafts a report grounded in retrieved medical evidence with citations.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "MedVision AI — Smart Chest X-Ray Analysis",
-    template: "%s — MedVision AI",
+    default: "Med Vision AI – Intelligent Medical Image Analysis Assistant",
+    template: "%s — Med Vision AI",
   },
   description: SITE_DESCRIPTION,
-  keywords: ["chest X-ray analysis", "DenseNet-121", "Grad-CAM", "medical AI", "radiology report", "MedVision AI"],
+  keywords: ["chest X-ray analysis", "DenseNet-121", "Grad-CAM", "medical AI", "radiology report", "Med Vision AI"],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "MedVision AI",
-    title: "MedVision AI — Smart Chest X-Ray Analysis",
+    siteName: "Med Vision AI",
+    title: "Med Vision AI – Intelligent Medical Image Analysis Assistant",
     description: SITE_DESCRIPTION,
     url: "/",
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "MedVision AI — Smart Chest X-Ray Analysis" }],
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Med Vision AI – Intelligent Medical Image Analysis Assistant" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "MedVision AI — Smart Chest X-Ray Analysis",
+    title: "Med Vision AI – Intelligent Medical Image Analysis Assistant",
     description: SITE_DESCRIPTION,
     images: ["/og-image.jpg"],
   },
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  name: "MedVision AI",
+  name: "Med Vision AI",
   url: `${SITE_URL}/`,
   applicationCategory: "HealthApplication",
   operatingSystem: "Web browser",

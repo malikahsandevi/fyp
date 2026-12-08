@@ -79,7 +79,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="MedVision AI API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Med Vision AI API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

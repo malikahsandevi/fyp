@@ -172,7 +172,7 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
           </span>
           <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: NAVY, lineHeight: 1.05 }}>
-              MedVision <span style={{ color: ORANGE }}>AI</span>
+              Med Vision <span style={{ color: ORANGE }}>AI</span>
             </div>
             <div style={{ fontSize: 12, fontWeight: 600, color: MUTED, marginTop: 3 }}>Chest X-Ray Analysis Report</div>
           </div>

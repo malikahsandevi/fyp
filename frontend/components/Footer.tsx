@@ -48,7 +48,7 @@ export default function Footer() {
         </div>
       </div>
       <p className="border-t border-white/10 py-5 text-center text-xs text-white/55">
-        © 2026 MedVision AI. All Rights Reserved.
+        © 2026 Med Vision AI. All Rights Reserved.
       </p>
     </footer>
   );
