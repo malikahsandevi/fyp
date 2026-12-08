@@ -4,8 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, CloudUpload, Download, Eye, History, Trash2 } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import BrandSpinner from "@/components/BrandSpinner";
 import CustomSelect from "@/components/CustomSelect";
 import Reveal from "@/components/Reveal";
@@ -13,7 +11,6 @@ import XrayVisual from "@/components/XrayVisual";
 import { api, humanize, type HistorySummary } from "@/lib/api";
 import { getToken, loginRedirect } from "@/lib/auth";
 import { formatDisplayDate } from "@/lib/utils";
-import { downloadReport } from "@/lib/report";
 
 type Filter = "All Results" | "Normal" | "Abnormal";
 const PAGE_SIZE = 5;
@@ -50,6 +47,8 @@ function HistoryThumb({ id, fileName }: { id: string; fileName: string }) {
     <img
       src={src}
       alt={`Chest X-ray uploaded for ${fileName}`}
+      loading="lazy"
+      decoding="async"
       className="h-[86px] w-[104px] shrink-0 rounded-2xl object-cover ring-1 ring-[#E5E7EB] dark:ring-[#26334E]"
     />
   );
@@ -75,6 +74,10 @@ export default function HistoryPage() {
         const res = await api.historyList(200, 0);
         setRecords(res.items);
       } catch (e) {
+        if (!getToken()) {
+          router.replace(loginRedirect());
+          return;
+        }
         setError(e instanceof Error ? e.message : "Could not load your history.");
       } finally {
         setLoading(false);
@@ -121,6 +124,7 @@ export default function HistoryPage() {
     setError(null);
     try {
       const full = await api.historyGet(r.id);
+      const { downloadReport } = await import("@/lib/report");
       await downloadReport({
         fileName: full.file_name,
         createdAt: full.created_at,
@@ -136,8 +140,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
-      <Header />
+    <div className="flex-1 bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
       <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-4">
@@ -295,7 +298,6 @@ export default function HistoryPage() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

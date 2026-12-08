@@ -1,10 +1,24 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import { ScrollLock } from "@/lib/useScrollLock";
 
+const SHOW_DELAY_MS = 600;
+
 export default function BrandLoader() {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), SHOW_DELAY_MS);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!show) return null;
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#FFF9F3] dark:bg-[#0B1526]"
+      className="brand-loader-in fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#FFF9F3] dark:bg-[#0B1526]"
       role="status"
       aria-label="Loading MedVision AI"
     >

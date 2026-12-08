@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { Activity, Home, ScanLine } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF9F3] dark:bg-[#0B1526]">
-      <Header />
+    <div className="flex flex-1 flex-col bg-[#FFF9F3] dark:bg-[#0B1526]">
       <main className="flex flex-1 items-center justify-center px-5 py-20">
         <div className="w-full max-w-2xl text-center">
           <div className="flex justify-center">
@@ -71,7 +68,6 @@ export default function NotFound() {
           </p>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

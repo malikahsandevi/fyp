@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { MotionConfig } from "framer-motion";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["400", "500", "600", "700", "800", "900"] });
@@ -57,7 +59,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${inter.variable} antialiased`}>
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        <MotionProvider>
+          <div className="flex min-h-screen flex-col">
+            <Header />
+            <div className="flex flex-1 flex-col">{children}</div>
+            <Footer />
+          </div>
+        </MotionProvider>
       </body>
     </html>
   );

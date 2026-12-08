@@ -4,8 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogIn, Mail } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 import BrandSpinner from "@/components/BrandSpinner";
 import PasswordInput from "@/components/PasswordInput";
@@ -90,12 +88,10 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
-      <Header />
+    <div className="flex-1 bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>
-      <Footer />
     </div>
   );
 }

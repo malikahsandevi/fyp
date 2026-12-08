@@ -1,8 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpenText, Cpu, Eye, EyeOff } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import BrandSpinner from "@/components/BrandSpinner";
 import { api, type ModelInfo, type ModelVersion } from "@/lib/api";
 
@@ -49,8 +47,7 @@ export default function ModelsPage() {
     "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-[1.5px] border-[#F97316] bg-white px-5 py-2 text-sm font-bold text-[#111827] dark:text-[#F3F4F6] transition hover:bg-[#FFF7ED] dark:bg-transparent dark:hover:bg-[#F97316]/10 disabled:cursor-not-allowed disabled:opacity-50";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
-      <Header />
+    <div className="flex-1 bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
       <main className="mx-auto max-w-7xl space-y-6 px-5 py-10 lg:px-8">
         <section className="card p-7 sm:p-8">
           <div className="flex items-center gap-4">
@@ -182,7 +179,6 @@ export default function ModelsPage() {
           </button>
         </section>
       </main>
-      <Footer />
     </div>
   );
 }

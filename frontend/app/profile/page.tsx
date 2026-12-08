@@ -3,8 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, CloudUpload, HeartPulse, History, KeyRound, LogIn, Mail, Save, ScanLine, Settings2, User, UserPlus } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import BrandSpinner from "@/components/BrandSpinner";
 import PasswordInput from "@/components/PasswordInput";
 import Reveal from "@/components/Reveal";
@@ -170,8 +168,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
-      <Header />
+    <div className="flex-1 bg-gradient-to-b from-[#FFFBF4] to-white dark:from-[#0B1220] dark:to-[#0B1220]">
       <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
         <div className="flex items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] text-[#F97316] ring-1 ring-[#FFEDD5] dark:from-[#F97316]/15 dark:to-[#F97316]/5 dark:ring-[#F97316]/25">
@@ -390,7 +387,6 @@ export default function ProfilePage() {
           </Reveal>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

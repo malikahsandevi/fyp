@@ -6,15 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle, BookOpenText, CloudUpload, Download, RotateCcw,
 } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import Logo from "@/components/Logo";
 import BrandSpinner from "@/components/BrandSpinner";
 import EvidenceDisclosure from "@/components/EvidenceDisclosure";
 import { api, humanize, type AnalyzeResult, type Prediction, type StoredImages } from "@/lib/api";
 import { getStoredUser, getToken, loginRedirect, type AuthUser } from "@/lib/auth";
 import { flaggedPredictions, getLastFile, loadLastResult, topPrediction } from "@/lib/utils";
-import { downloadReport } from "@/lib/report";
 
 type ResultView = {
   fileName: string;
@@ -574,6 +571,7 @@ function ResultContent() {
           onClick={async () => {
             setDownloading(true);
             try {
+              const { downloadReport } = await import("@/lib/report");
               await downloadReport(entry);
             } catch {
             } finally {
@@ -596,8 +594,7 @@ function ResultContent() {
 
 export default function ResultPage() {
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B1220]">
-      <Header />
+    <div className="flex-1 bg-[#F9FAFB] dark:bg-[#0B1220]">
       <Suspense
         fallback={
           <main className="mx-auto flex max-w-7xl items-center justify-center px-5 py-32">
@@ -607,7 +604,6 @@ export default function ResultPage() {
       >
         <ResultContent />
       </Suspense>
-      <Footer />
     </div>
   );
 }
