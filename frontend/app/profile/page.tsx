@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, CloudUpload, HeartPulse, History, KeyRound, Loader2, LogIn, Mail, Save, ScanLine, Settings2, User, UserPlus } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, CloudUpload, HeartPulse, History, KeyRound, LogIn, Mail, Save, ScanLine, Settings2, User, UserPlus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import BrandSpinner from "@/components/BrandSpinner";
 import PasswordInput from "@/components/PasswordInput";
 import Reveal from "@/components/Reveal";
 import { api, type AuthUser } from "@/lib/api";
@@ -18,9 +19,11 @@ import { formatDisplayDate, formatMemberSince, initialsOf } from "@/lib/utils";
  * the left identity panel: name + member-since up top, then email +
  * status + user ID, and the motto box last. The page is also the
  * account self-service point, in ONE combined block: Edit Details —
- * name AND sign-in email (PATCH /api/v1/auth/me; saving always requires
- * the current password, verified server-side) — which expands in place
- * into Change Password (POST /api/v1/auth/change-password). The block's
+ * name AND sign-in email (PATCH /api/v1/auth/me; the signed-in session
+ * authorises detail saves, no password is asked) — and a Change
+ * Password action that expands in place to reveal the current / new /
+ * confirm password fields, all empty (POST /api/v1/auth/change-password;
+ * the current password is verified server-side there). The block's
  * two buttons merge into one joined pair when password mode opens;
  * the button elements never remount, only their gap and labels change.
  *
@@ -64,9 +67,10 @@ export default function ProfilePage() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   // Combined Edit Details & Password block. One form, two modes:
-  // "edit" saves name + email (current password required); "password"
-  // additionally shows the new/confirm fields. The mode switch only
-  // changes state — the two action buttons stay mounted throughout.
+  // "edit" shows name + email only and saves them with no password
+  // asked; "password" reveals the current / new / confirm password
+  // fields together, always empty. The mode switch only changes
+  // state — the two action buttons stay mounted throughout.
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [currentPw, setCurrentPw] = useState("");
@@ -113,19 +117,14 @@ export default function ProfilePage() {
       setFeedback({ ok: false, message: "Please enter a valid email address." });
       return;
     }
-    if (!currentPw) {
-      setFeedback({ ok: false, message: "Enter your current password to save your details." });
-      return;
-    }
     setSaving(true);
     setFeedback(null);
     try {
-      const updated = await api.updateProfile(name, email, currentPw);
+      const updated = await api.updateProfile(name, email);
       const emailChanged = updated.email !== user.email;
       setState((s) => (s.kind === "ready" ? { ...s, user: updated } : s));
       setEditName(updated.name);
       setEditEmail(updated.email);
-      setCurrentPw("");
       updateStoredUser(updated); // header chip picks the new name up at once
       setFeedback({
         ok: true,
@@ -141,6 +140,10 @@ export default function ProfilePage() {
   }
 
   async function savePassword() {
+    if (!currentPw) {
+      setFeedback({ ok: false, message: "Enter your current password." });
+      return;
+    }
     if (newPw.length < 8) {
       setFeedback({ ok: false, message: "New password must be at least 8 characters." });
       return;
@@ -179,11 +182,17 @@ export default function ProfilePage() {
 
   function enterPasswordMode() {
     setFeedback(null);
+    // The password fields always appear empty — nothing typed earlier
+    // (in either mode) is carried into them.
+    setCurrentPw("");
+    setNewPw("");
+    setConfirmPw("");
     setPwMode(true);
   }
 
   function exitPasswordMode() {
     setFeedback(null);
+    setCurrentPw("");
     setNewPw("");
     setConfirmPw("");
     setPwMode(false);
@@ -211,7 +220,7 @@ export default function ProfilePage() {
 
         {state.kind === "loading" && (
           <div className="flex items-center justify-center py-32">
-            <Loader2 className="animate-spin text-[#F97316]" size={32} />
+            <BrandSpinner size={46} bar label="Loading profile…" />
           </div>
         )}
 
@@ -343,22 +352,24 @@ export default function ProfilePage() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <label htmlFor="pw-current" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Current password</label>
-                    <PasswordInput id="pw-current" autoComplete="current-password" value={currentPw} onChange={setCurrentPw} placeholder="Your current password" className={inputCls} />
-                    <p className="mt-1.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Required to save any change — it confirms the account is yours.</p>
-                  </div>
                   {pwMode && (
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <>
                       <div>
-                        <label htmlFor="pw-new" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">New password</label>
-                        <PasswordInput id="pw-new" autoComplete="new-password" value={newPw} onChange={setNewPw} placeholder="At least 8 characters" className={inputCls} />
+                        <label htmlFor="pw-current" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Current password</label>
+                        <PasswordInput id="pw-current" autoComplete="current-password" value={currentPw} onChange={setCurrentPw} placeholder="Your current password" className={inputCls} />
+                        <p className="mt-1.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Required to change your password — it confirms the account is yours.</p>
                       </div>
-                      <div>
-                        <label htmlFor="pw-confirm" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Confirm password</label>
-                        <PasswordInput id="pw-confirm" autoComplete="new-password" value={confirmPw} onChange={setConfirmPw} placeholder="Repeat the new password" className={inputCls} />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="pw-new" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">New password</label>
+                          <PasswordInput id="pw-new" autoComplete="new-password" value={newPw} onChange={setNewPw} placeholder="At least 8 characters" className={inputCls} />
+                        </div>
+                        <div>
+                          <label htmlFor="pw-confirm" className="mb-1.5 block text-sm font-bold text-[#374151] dark:text-[#CBD3E1]">Confirm password</label>
+                          <PasswordInput id="pw-confirm" autoComplete="new-password" value={confirmPw} onChange={setConfirmPw} placeholder="Repeat the new password" className={inputCls} />
+                        </div>
                       </div>
-                    </div>
+                    </>
                   )}
                   <FeedbackLine feedback={feedback} />
                   {/* The action pair. These two buttons NEVER remount: in
@@ -378,7 +389,7 @@ export default function ProfilePage() {
                         borderBottomRightRadius: pwMode ? 0 : undefined,
                       }}
                     >
-                      {saving ? <Loader2 className="animate-spin" size={17} /> : pwMode ? <KeyRound size={17} /> : <Save size={17} />}
+                      {saving ? <BrandSpinner size={17} /> : pwMode ? <KeyRound size={17} /> : <Save size={17} />}
                       {pwMode ? (saving ? "Updating…" : "Save Password") : saving ? "Saving…" : "Save"}
                     </button>
                     <button

@@ -111,10 +111,10 @@ export const api = {
   login: (email: string, password: string) =>
     request<AuthResponse>("/api/v1/auth/login", { method: "POST", ...jsonBody({ email, password }) }),
   me: () => request<AuthUser>("/api/v1/auth/me"),
-  updateProfile: (name: string, email: string, currentPw: string) =>
+  updateProfile: (name: string, email: string) =>
     request<AuthUser>("/api/v1/auth/me", {
       method: "PATCH",
-      ...jsonBody({ name, email, current_password: currentPw }),
+      ...jsonBody({ name, email }),
     }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ changed: boolean }>("/api/v1/auth/change-password", {

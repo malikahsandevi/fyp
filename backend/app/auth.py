@@ -87,17 +87,15 @@ def register_user(name: str, email: str, password: str) -> dict:
     return doc
 
 
-def update_user_profile(user: dict, name: str | None, email: str | None, current_password: str) -> dict:
+def update_user_profile(user: dict, name: str | None, email: str | None) -> dict:
     """Update the display name and/or the sign-in email.
 
-    Every profile change is confirmed with the account's current password
-    (bcrypt-verified) first — a session token alone must not be enough to
-    move the sign-in email to an address the owner does not control. The
-    email must stay unique across accounts. Returns the refreshed user
-    document.
+    Detail updates are authorised by the caller's session alone — no
+    password is asked here. Changing the password itself still goes
+    through change_user_password, which bcrypt-verifies the current
+    password. The email must stay unique across accounts. Returns the
+    refreshed user document.
     """
-    if not verify_password(current_password, user.get("password_hash", "")):
-        raise HTTPException(400, "Current password is incorrect")
     updates: dict = {}
     if name is not None:
         updates["name"] = name.strip()

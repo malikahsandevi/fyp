@@ -147,7 +147,6 @@ def me(current_user: dict = Depends(auth_mod.require_user)):
 class UpdateProfileBody(BaseModel):
     name: str | None = Field(default=None, max_length=80)
     email: str | None = None
-    current_password: str | None = None
 
 
 class ChangePasswordBody(BaseModel):
@@ -157,19 +156,18 @@ class ChangePasswordBody(BaseModel):
 
 @router.patch("/api/v1/auth/me")
 async def update_me(body: UpdateProfileBody, current_user: dict = Depends(auth_mod.require_user)):
-    # Saving details always requires the current password (verified against
-    # the stored bcrypt hash in update_user_profile) — name-only changes
-    # included — and a new email must be well-formed and not already taken.
+    # Detail updates (name / sign-in email) are authorised by the session
+    # alone — no password is asked. A new email must be well-formed and
+    # not already taken. Password changes stay on /auth/change-password,
+    # which keeps verifying the current password.
     if body.name is None and body.email is None:
         raise HTTPException(400, "Nothing to update — provide a name or an email")
     if body.name is not None and not body.name.strip():
         raise HTTPException(400, "Name is required")
     if body.email is not None and not EMAIL_RE.match(body.email.strip()):
         raise HTTPException(400, "Please enter a valid email address")
-    if not body.current_password:
-        raise HTTPException(400, "Current password is required to save changes")
     user = await run_in_threadpool(
-        auth_mod.update_user_profile, current_user, body.name, body.email, body.current_password
+        auth_mod.update_user_profile, current_user, body.name, body.email
     )
     return auth_mod.public_user(user)
 

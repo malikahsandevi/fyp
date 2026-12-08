@@ -154,7 +154,7 @@ def test_update_profile_name(client, fake_db):
     token = _register(client).json()["access_token"]
     r = client.patch(
         "/api/v1/auth/me",
-        json={"name": "Ahsan A.", "current_password": REGISTER["password"]},
+        json={"name": "Ahsan A."},
         headers=_headers(token),
     )
     assert r.status_code == 200, r.text
@@ -167,38 +167,44 @@ def test_update_profile_name(client, fake_db):
     # Blank names are rejected; unauthenticated calls are rejected.
     assert client.patch(
         "/api/v1/auth/me",
-        json={"name": "   ", "current_password": REGISTER["password"]},
+        json={"name": "   "},
         headers=_headers(token),
     ).status_code == 400
     assert client.patch(
         "/api/v1/auth/me",
-        json={"name": "Nobody", "current_password": REGISTER["password"]},
+        json={"name": "Nobody"},
     ).status_code == 401
 
 
-def test_update_profile_requires_current_password(client, fake_db):
+def test_update_profile_does_not_require_password(client, fake_db):
     token = _register(client).json()["access_token"]
     url = "/api/v1/auth/me"
 
-    # Missing password and wrong password are both rejected, changing nothing.
-    r = client.patch(url, json={"name": "No Password"}, headers=_headers(token))
-    assert r.status_code == 400 and "Current password is required" in r.json()["detail"]
+    # Detail updates are authorised by the session alone: no password is
+    # sent, and the change goes through.
+    r = client.patch(url, json={"name": "No Password Needed"}, headers=_headers(token))
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "No Password Needed"
+
+    # A stray current_password in the body is not part of the contract —
+    # it neither authorises nor blocks the update.
     r = client.patch(
         url,
-        json={"name": "Wrong Password", "current_password": "not-the-password"},
+        json={"name": "Still Fine", "current_password": "not-the-password"},
         headers=_headers(token),
     )
-    assert r.status_code == 400 and "Current password is incorrect" in r.json()["detail"]
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Still Fine"
 
     me = client.get(url, headers=_headers(token))
-    assert me.json()["name"] == REGISTER["name"]
+    assert me.json()["name"] == "Still Fine"
 
 
 def test_update_profile_email_change(client, fake_db):
     token = _register(client).json()["access_token"]
     r = client.patch(
         "/api/v1/auth/me",
-        json={"name": "Ahsan Renamed", "email": "new-address@example.com", "current_password": REGISTER["password"]},
+        json={"name": "Ahsan Renamed", "email": "new-address@example.com"},
         headers=_headers(token),
     )
     assert r.status_code == 200, r.text
@@ -221,7 +227,7 @@ def test_update_profile_duplicate_email_rejected(client, fake_db):
 
     r = client.patch(
         "/api/v1/auth/me",
-        json={"email": "other@example.com", "current_password": REGISTER["password"]},
+        json={"email": "other@example.com"},
         headers=_headers(token),
     )
     assert r.status_code == 400 and "Email is already in use" in r.json()["detail"]
@@ -234,7 +240,7 @@ def test_update_profile_invalid_email_rejected(client, fake_db):
     token = _register(client).json()["access_token"]
     r = client.patch(
         "/api/v1/auth/me",
-        json={"email": "not-an-email", "current_password": REGISTER["password"]},
+        json={"email": "not-an-email"},
         headers=_headers(token),
     )
     assert r.status_code == 400 and "valid email" in r.json()["detail"]
