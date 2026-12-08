@@ -22,7 +22,6 @@ import { flaggedPredictions } from "@/lib/utils";
 export type ReportDocData = {
   reportId: string;
   dateLong: string;
-  modelLabel: string;
   verdict: "Abnormal" | "Normal";
   topText: string | null;
   topPct: string | null;
@@ -182,9 +181,6 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
           <div>
             <span style={{ fontWeight: 600 }}>Date:</span> <b>{data.dateLong}</b>
           </div>
-          <div>
-            <span style={{ fontWeight: 600 }}>Model:</span> <b>{data.modelLabel}</b>
-          </div>
         </div>
       </div>
 
@@ -225,7 +221,7 @@ export default function ReportDocument({ data }: { data: ReportDocData }) {
 
       {/* SECTION 2 — IMAGE ANALYSIS */}
       <div data-rpt-block style={sectionStyle}>
-        <SecHead num="2" title="Image Analysis" tag={data.modelLabel} />
+        <SecHead num="2" title="Image Analysis" tag="Grad-CAM Heatmap" />
         {imagesMissing ? (
           <div
             style={{

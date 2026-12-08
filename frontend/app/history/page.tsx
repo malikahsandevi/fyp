@@ -193,7 +193,6 @@ export default function HistoryPage() {
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#94A3B8]">
                         <CalendarDays size={13} /> {formatDisplayDate(r.created_at)}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#9CA3AF] dark:text-[#71809C]">Model version · {r.model_version ?? "—"}</p>
                     </div>
                     <span className={`rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${abnormal ? "bg-red-50 text-red-600 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30" : "bg-green-50 text-green-700 ring-green-200 dark:bg-green-500/10 dark:text-green-300 dark:ring-green-500/30"}`}>
                       {r.verdict}
