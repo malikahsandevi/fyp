@@ -16,12 +16,13 @@ ChestX-ray14 test split, and it must not be quoted as one.
   held-out test-set evaluation **supplied by the group with the model**,
   reported verbatim and attributed — it was not re-run here because their
   test set is not in this package; (b) the same 16-image Commons sanity
-  check run on v2 under the per-class thresholds it originally shipped
-  with (raw scores in `backend/evaluation/results_commons20_v2.json`), so
-  the two models can be compared on identical inputs; and (c) the same
-  sanity check again after the 2026-12-08 threshold decision replaced
-  those with a single global 0.5 (raw scores in
-  `backend/evaluation/results_commons20_v2_global05.json`).
+  check run on v2 under the per-class thresholds it shipped with — and
+  ships with again since the 2026-12-08 reversal recorded below (raw
+  scores in `backend/evaluation/results_commons20_v2.json`), so the two
+  models can be compared on identical inputs; and (c) the same sanity
+  check under a single global 0.5, which was briefly the shipped rule on
+  2026-12-08 before the per-class thresholds were restored (raw scores
+  in `backend/evaluation/results_commons20_v2_global05.json`).
 
 ## Dataset
 
@@ -125,20 +126,30 @@ evaluation. Unlike v1's single 0.5 threshold, v2 originally shipped
 exactly as shipped until the decision below.
 
 **Threshold decision (2026-12-08).** By the project owner's decision, the
-shipped v2 configuration (`model_registry/v2/config.json`) now uses a
-**single global threshold of 0.5 for all 14 classes** — `class_thresholds`
-is intentionally empty, the same decision rule as v1. The weights are
-unchanged; this is a configuration change only. The tuned thresholds it
-replaces are preserved here as the record: Atelectasis 0.10,
-Cardiomegaly 0.65, Effusion 0.15, Infiltration 0.10, Mass 0.10,
-Nodule 0.10, Pneumonia 0.50, Pneumothorax 0.10, Consolidation 0.15,
-Edema 0.35, Emphysema 0.15, Fibrosis 0.20, Pleural_Thickening 0.35,
-Hernia 0.10. Section (a)'s supplied table therefore now reads in the
-opposite order of use: the **fixed-0.5 column (P/R/F1/accuracy
-0.686/0.275/0.344/0.879) describes the shipped rule** on the group's own
-test split, and the tuned column is history. Section (b) keeps the sanity
-check as measured under the tuned thresholds; section (c) re-runs it
-under the shipped 0.5 rule.
+shipped v2 configuration (`model_registry/v2/config.json`) was switched
+to a **single global threshold of 0.5 for all 14 classes** —
+`class_thresholds` was emptied, the same decision rule as v1 (commit
+`f3d406b`). The weights were unchanged; it was a configuration change
+only. The tuned thresholds it replaced were preserved here as the
+record: Atelectasis 0.10, Cardiomegaly 0.65, Effusion 0.15,
+Infiltration 0.10, Mass 0.10, Nodule 0.10, Pneumonia 0.50,
+Pneumothorax 0.10, Consolidation 0.15, Edema 0.35, Emphysema 0.15,
+Fibrosis 0.20, Pleural_Thickening 0.35, Hernia 0.10. Under that rule,
+section (a)'s **fixed-0.5 column (P/R/F1/accuracy 0.686/0.275/0.344/
+0.879) described the shipped rule** on the group's own test split.
+Section (b) keeps the sanity check as measured under the tuned
+thresholds; section (c) re-runs it under the 0.5 rule.
+
+**Reversal (same day, 2026-12-08).** The owner then reversed the
+decision: the **per-class validation-tuned thresholds listed above are
+restored in `model_registry/v2/config.json`** and are once again the
+shipped rule, so the running system matches the submitted FYP documents
+(report, poster, standee and presentation), which all describe per-class
+thresholds. Both records stay: section (b) describes the configuration
+now in force, and section (c) preserves the brief global-0.5 episode
+and its measurements as history. On the group's own test split it is
+therefore again the **tuned column of section (a) (P/R/F1/accuracy
+0.463/0.583/0.496/0.824)** that describes the shipped rule.
 
 ## (a) Supplied held-out test-set evaluation (group's own report)
 
@@ -221,14 +232,20 @@ images did not transfer. Anyone demoing v2 should expect more flagged
 findings per study than v1 produced, and the flagged list on an unfamiliar
 image should be treated with corresponding caution. This is a property of
 the model + its tuned thresholds, reported as measured — nothing was
-re-tuned or hidden. (It is also what motivated the 2026-12-08 decision to
-ship the global 0.5 rule instead; (c) shows how much of it that fixes.)
+re-tuned or hidden. (It is also what motivated the brief 2026-12-08
+switch to the global 0.5 rule; (c) shows how much of it that fixed. The
+per-class thresholds were nevertheless restored the same day so the
+system matches the submitted documents — see the decision note in
+Part 2's introduction.)
 
-## (c) The same sanity check under the shipped global 0.5 threshold (2026-12-08)
+## (c) The same sanity check under the global 0.5 threshold (briefly shipped 2026-12-08)
 
 Same images, same harness, same weights — only the decision rule changed:
-every class is now flagged at 0.5 (raw scores in
-`backend/evaluation/results_commons20_v2_global05.json`):
+every class flagged at 0.5 (raw scores in
+`backend/evaluation/results_commons20_v2_global05.json`). This rule was
+shipped for part of 2026-12-08 and then reversed — the per-class tuned
+thresholds of section (b) are in force again (see the decision note
+above); this section is kept as the record of that experiment:
 
 | Label | Positives | AUC | Accuracy | Precision | Recall | Specificity | F1 |
 |---|---|---|---|---|---|---|---|
@@ -269,19 +286,22 @@ still flag Hernia alone. That residue is a property of the model's scores
 on out-of-distribution images, not of the threshold choice; no threshold
 at or below 0.5 can remove it, and raising the global cut above ~0.92 to
 suppress it would also silence real findings. On the in-distribution
-side, the bundled sample and the cardiomegaly case now flag exactly the
-one strong finding each (next section).
+side, the bundled sample and the cardiomegaly case flagged exactly the
+one strong finding each under this rule (next section). Despite these
+gains the owner restored the tuned thresholds the same day so the system
+matches the submitted documents; this rule remains a measured record,
+not the shipped configuration.
 
 ## Bundled sample X-ray — v2 (backend/tests/sample_xray.png)
 
 | Model | Top scores | Flagged |
 |---|---|---|
-| v2, tuned thresholds (as originally shipped) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
-| v2, global 0.5 (shipped since 2026-12-08) | same scores | **Cardiomegaly only** |
+| v2, tuned thresholds (shipped — restored 2026-12-08) | Cardiomegaly 98.63%, Fibrosis 40.41%, Mass 15.81%, Atelectasis 15.60% | Cardiomegaly (thr 0.65), Fibrosis (0.20), Mass (0.10), Atelectasis (0.10) |
+| v2, global 0.5 (briefly shipped 2026-12-08) | same scores | **Cardiomegaly only** |
 
 For comparison, on `05-cardiomegaly.jpg` v2 scores Cardiomegaly 98.93 %,
 Hernia 33.27 % and Fibrosis 28.96 % — all three flagged under the tuned
-thresholds, **Cardiomegaly only** under the shipped 0.5 rule. On
+thresholds (the shipped rule), **Cardiomegaly only** under the 0.5 rule. On
 `01-normal.jpg` the tuned thresholds flagged five labels (Hernia 99.79 %
 among them) where v1 flagged none; under 0.5 it still flags **Hernia
 alone** (99.79 % ≥ 0.5) — see (c).
@@ -320,12 +340,13 @@ alone** (99.79 % ≥ 0.5) — see (c).
 cd backend
 # evaluates whichever model version is ACTIVE (model_registry/active.json;
 # v2 since 2026-12-07 — activate v1 first to reproduce the Part 1 numbers).
-# With v2's current config (global 0.5) this reproduces Part 2(c):
+# With v2's current config (restored tuned per-class thresholds) this
+# reproduces Part 2(b):
 python -m evaluation.evaluate --dataset commons20 \
-    --images /path/to/chest-xrays --out evaluation/results_commons20_v2_global05.json
-# (results_commons20_v2.json, Part 2(b), was produced under v2's original
-# tuned thresholds — restore them in v2/config.json from the record in
-# Part 2's decision note to reproduce it.)
+    --images /path/to/chest-xrays --out evaluation/results_commons20_v2.json
+# (results_commons20_v2_global05.json, Part 2(c), was produced under the
+# global 0.5 rule briefly shipped on 2026-12-08 — empty class_thresholds
+# in v2/config.json to reproduce it.)
 # comparison run (v1, enhanced pipeline):
 PREPROCESS_ENHANCE=true python -m evaluation.evaluate --dataset commons20 \
     --images /path/to/chest-xrays --out evaluation/results_commons20_enhanced.json
